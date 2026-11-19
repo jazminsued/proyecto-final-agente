@@ -26,7 +26,7 @@ tope_resultado_caracteres = 4000   # un resultado de herramienta más largo se r
 #   "recordar" → v0: le recordamos usar `terminar` (hasta max_empujones veces) y si no, error
 #   "forzar"   → opción B: una llamada más con la salida restringida a {respuesta, motivo}
 #   "leer"     → opción C: buscamos un `terminar(...)` escrito dentro del texto; si no hay, recordar
-terminar_texto = "recordar"
+terminar_texto = "forzar"   # elegida el 19/11 tras comparar v0 (15/30), B (19/30) y C (18/30)
 
 [herramientas]
 timeout_s = 10        # (nuestro) una herramienta que tarda más se corta y vuelve como error

@@ -379,8 +379,12 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
                 clave = nombre + json.dumps(args, sort_keys=True, ensure_ascii=False)
                 vistas[clave] = vistas.get(clave, 0) + 1
                 if vistas[clave] > 1:     # la misma llamada otra vez: se avisa, para cortar el loop repetido
-                    resultado = {"nota": "Ya hiciste esta misma llamada antes; el resultado es el mismo. "
-                                         "Usalo y seguí con otro paso.", "resultado": resultado}
+                    # v2: NO se reenvía el resultado (ya está más arriba en la conversación). En v0/v1 se
+                    # reenviaba entero, y en mun-023 cinco repeticiones llenaron los 8.192 tokens de num_ctx.
+                    resultado = {"aviso": f"Ya hiciste esta misma llamada {vistas[clave] - 1} vez/veces; el "
+                                          "resultado está más arriba en la conversación y es el mismo. No la "
+                                          "repitas: usá ese resultado y seguí con otro paso, o llamá a `terminar`."}
+                    ok = True
             texto, truncado = recortar(json.dumps(resultado, ensure_ascii=False), tope_caracteres)
             registro.evento("resultado_herramienta", paso=paso, id=id_llamada, ok=ok, truncado=truncado,
                             caracteres=len(texto), duracion_ms=round((time.perf_counter() - t0) * 1000))

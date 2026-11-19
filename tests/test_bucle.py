@@ -131,13 +131,13 @@ def test_tope_de_tokens(correr):
 def test_texto_sin_herramienta_recibe_un_recordatorio(correr):
     estado, respuesta, eventos, guion = correr(
         _respuesta(texto="La respuesta es 6"),
-        _respuesta(_pedido("terminar", {"respuesta": "6", "motivo": "y"})))
+        _respuesta(_pedido("terminar", {"respuesta": "6", "motivo": "y"})), loop={"terminar_texto": "recordar"})
     assert (estado, respuesta) == ("respondida", "6")
     assert "terminar" in guion.mensajes_vistos[1][-1]["content"]
 
 
 def test_si_nunca_llama_a_terminar_corta_con_error(correr):
-    estado, _, _, _ = correr(*[_respuesta(texto="hola")] * 3)
+    estado, _, _, _ = correr(*[_respuesta(texto="hola")] * 3, loop={"terminar_texto": "recordar"})
     assert estado == "error"
 
 
@@ -145,7 +145,9 @@ def test_llamada_repetida_recibe_un_aviso(correr):
     _, _, _, guion = correr(_respuesta(_pedido("goleadores", {"torneo": 1978})),
                             _respuesta(_pedido("goleadores", {"torneo": 1978})),
                             _respuesta(_pedido("terminar", {"respuesta": "x", "motivo": "y"})))
-    assert "Ya hiciste esta misma llamada" in guion.mensajes_vistos[2][-1]["content"]
+    aviso = guion.mensajes_vistos[2][-1]["content"]
+    assert "Ya hiciste esta misma llamada" in aviso
+    assert "Kempes" not in aviso, "v2: el aviso no reenvía el resultado entero"
 
 
 # --- Opciones B y C: el modelo escribe `terminar` como texto (falla vista en v0) -----------------

@@ -89,3 +89,12 @@ Detalle completo, tarea por tarea: `resultados/comparacion_terminar_texto.md`. C
 - B y C recuperan los mismos 3 aciertos reales (mun-008, 026, 029). En mun-009 y mun-030 el texto existía pero la respuesta era incorrecta: el problema ahí es de razonamiento, no de formato.
 - La diferencia B vs C es solo mun-023 (imposible). B la cuenta como acierto, pero el modelo se negó **sin consultar ninguna herramienta**: acertó sin evidencia. C cayó en el loop de llamadas repetidas → pasó `num_ctx` (falla de v0 todavía abierta).
 - **Pendiente de decidir con el grupo:** cuál queda como versión oficial. Recomendación del asistente: B, por robustez (también cubre cuando el modelo escribe como texto una llamada que no es `terminar`), aceptando 1 llamada extra cuando se activa.
+
+## 2026-11-19 — v2: aviso corto ante una llamada repetida
+
+- Cambio: cuando el modelo repite exactamente la misma llamada, el aviso ya **no reenvía** el resultado (en v0 lo reenviaba y en mun-023, con la opción C, llenó `num_ctx`). Base: B (`terminar_texto = "forzar"`, que pasa a ser la configuración oficial).
+- Resultado (`trazas/v2_aviso_corto`): **19/30, idéntico a B, con los mismos 139.142 tokens.** Con B esa falla no aparecía en las 30 tareas públicas (solo había aparecido con C), así que el arreglo **no tiene efecto medido** en este conjunto. Lo dejamos porque protege contra una falla que sí vimos; no lo contamos como mejora.
+
+## 2026-11-19 — Alcance: la mejora de `partidos` pasa al Bloque 2
+
+Habíamos planeado una v4 del Bloque 1 que rediseñara `partidos` (devuelve 52–64 partidos y se recorta a 4.000 caracteres: mun-004, 018 y 027 fallan por eso). La movemos al Bloque 2: las preguntas propias necesitan varias herramientas nuevas (premios, planteles, goles de un partido, partidos filtrados) y conviene diseñarlas juntas para que no se pisen ("pocas y ortogonales", clase 12 §4.4). El Bloque 1 queda como el loop sobre las herramientas del kit.
