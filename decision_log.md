@@ -98,3 +98,13 @@ Detalle completo, tarea por tarea: `resultados/comparacion_terminar_texto.md`. C
 ## 2026-11-19 — Alcance: la mejora de `partidos` pasa al Bloque 2
 
 Habíamos planeado una v4 del Bloque 1 que rediseñara `partidos` (devuelve 52–64 partidos y se recorta a 4.000 caracteres: mun-004, 018 y 027 fallan por eso). La movemos al Bloque 2: las preguntas propias necesitan varias herramientas nuevas (premios, planteles, goles de un partido, partidos filtrados) y conviene diseñarlas juntas para que no se pisen ("pocas y ortogonales", clase 12 §4.4). El Bloque 1 queda como el loop sobre las herramientas del kit.
+
+## 2026-11-19 — v3: sin id real en el ejemplo de las herramientas
+
+- Cambio: en `buscar_jugador` y `goles`, la descripción del parámetro decía "(por ejemplo P-14758)", que es el id de Messi. Ahora dice "o su id (P- y números) tal como lo devolvió otra herramienta. No inventes ids". Cambiar la descripción de una herramienta cambia el prompt de **todas** las tareas.
+- Resultado (`trazas/v3_sin_id_ejemplo`): **19/30, igual que v2**, pero con dos cambios que se compensan:
+  - **mun-024 se arregló** (se negaba → 23 ✓). Traza: `buscar_torneos(1978)` → `buscar_jugador("Mario Kempes")` → `calcular("1978-06-25 - 1954-07-15")` → 23. Ya no copia el id del ejemplo.
+  - **mun-029 se rompió** (23 ✓ → 25 ✗). Traza: después de `goleadores(2014)` (James Rodríguez) **no buscó al jugador** e hizo `calcular("2014-07-13 - 1988-12-12")`: la fecha de nacimiento **la inventó** (la real es 1991-07-12). Ninguna herramienta devolvió "1988-12-12".
+  - Otros cambios de valor, sin cambiar el resultado: mun-009 (93 → 20, esperado 22), mun-022 (91800 → 91000, inventado), mun-028 (6 → 5, esperado 1).
+- Lectura: el arreglo funcionó para lo que apuntaba (mun-024). Lo de mun-029 muestra que un cambio chico en el texto de las herramientas mueve otras decisiones del modelo; con temperatura 0 es determinista para un mismo prompt, pero no estable frente a cambios del prompt. La falla nueva (un dato inventado que entra a `calcular`) es exactamente lo que un **chequeo de evidencia** atraparía: "1988-12-12" no sale de ninguna observación. Lo dejamos para el Bloque 2.
+- Mantenemos v3: arregla una falla causada por nuestro harness (el ejemplo con un id real); la de mun-029 es del modelo.

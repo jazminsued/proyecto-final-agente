@@ -283,14 +283,14 @@ FICHAS_POR_NOMBRE = {
         "buscar_jugador",
         "Devuelve los datos de un jugador de Mundiales: id, fecha de nacimiento, selección y torneos jugados.",
         {"nombre": {"type": "string",
-                    "description": "Apellido, nombre completo o id del jugador (por ejemplo P-14758)"}},
+                    "description": "Apellido o nombre completo del jugador, o su id (P- y números) tal como lo devolvió otra herramienta. No inventes ids"}},
         ("nombre",)),
     "goles": _ficha(
         "goles",
         "Devuelve los goles de un jugador en Mundiales: por torneo y el total de su carrera. Con "
         "`torneo`, solo ese Mundial. No cuenta los goles en contra.",
         {"jugador": {"type": "string",
-                     "description": "Apellido, nombre completo o id del jugador (por ejemplo P-14758)"},
+                     "description": "Apellido o nombre completo del jugador, o su id (P- y números) tal como lo devolvió otra herramienta. No inventes ids"},
          "torneo": {"type": "integer", "description": "Año del torneo, para limitar a un Mundial"}},
         ("jugador",)),
     "partidos": _ficha(
