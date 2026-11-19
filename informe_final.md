@@ -54,6 +54,8 @@ _(pendiente; base: `registros_desarrollo/`)_
 | Llamada idéntica repetida → aviso corto, sin reenviar el resultado | En v0 el aviso reenviaba el resultado y llenó `num_ctx` (mun-023) |
 | Pedidos después de `terminar` en la misma respuesta se ignoran (queda en la traza) | `terminar` es la decisión final |
 | Timeout por herramienta en un hilo aparte | Una consulta colgada no cuelga al agente |
+| Sacamos el id real (`P-14758`, Messi) del ejemplo en la descripción de `buscar_jugador` y `goles` (v3) | En mun-024 el modelo copió ese id del ejemplo en vez de buscar al goleador: lo que dice la descripción es lo único que el modelo sabe de la herramienta (clase 12 §4.1) |
+| Cambiamos 3 tests del kit y agregamos 23 propios con un modelo guionado | Los del kit asumían que el loop no existía; los nuestros prueban cada freno sin depender del modelo real |
 
 ## A.3 El arreglo explicado: `terminar` escrito como texto (mun-008)
 
@@ -102,5 +104,56 @@ B y C recuperan los mismos 3 aciertos reales (mun-008, 026, 029). El acierto ext
 
 **Contraste (todavía abierto):** en mun-013 (*"¿Qué selección ganó el Mundial femenino de 2023?"*), el modelo pidió `buscar_torneos(femenino=true)`, vio que la lista termina en 2019, y aun así contestó "United States" de memoria. Es la falla que queremos atacar en el Bloque 2 con un chequeo de evidencia.
 
-## A.5 Resultados del Bloque 1
-_(se completa con la versión final, corrida en la T4)_
+## A.5 Historia de versiones (máquina local)
+
+Cada versión cambia **una sola cosa** respecto de la anterior y se mide con las 30 tareas públicas. Todas tienen sus trazas en `trazas/` y su etiqueta en git, para poder reproducirlas.
+
+| Versión | Qué cambió | Aciertos | Fáciles / medias / difíciles | Imposibles bien negadas | Tokens | Etiqueta |
+|---|---|---|---|---|---|---|
+| v0 | El loop original (recordar usar `terminar`) | 15 | 9 / 6 / 0 | 1 de 4 | 174.290 | `v1-opcionB` |
+| C | Leer `terminar` escrito como texto | 18 | 10 / 6 / 2 | 1 de 4 | 155.876 | `v1-opcionB` |
+| B | Forzar el formato de `terminar` | 19 | 10 / 7 / 2 | 2 de 4 | 139.142 | `v1-opcionB` |
+| v2 | B + aviso corto ante llamadas repetidas | 19 | 10 / 7 / 2 | 2 de 4 | 139.142 | `v2-aviso-corto` |
+| **v3 (final)** | v2 + sin id real en el ejemplo de las herramientas | **19** | 10 / 7 / 2 | 2 de 4 | 149.679 | `v3-sin-id-ejemplo` |
+
+**Qué aportó cada cambio:**
+- **B** (vs v0): +4. Tres aciertos reales (mun-008, 026, 029) y uno dudoso (mun-023: se negó sin consultar la base). Ver A.3.
+- **v2**: sin efecto en estas 30. Con B, la falla que corrige (el aviso reenviaba el resultado entero y llenaba `num_ctx`) no llegó a aparecer; solo había aparecido con C. Lo dejamos porque protege contra una falla observada.
+- **v3**: arregla mun-024 (deja de copiar el id de Messi: Kempes → 23 ✓) pero rompe mun-029 (no busca al jugador e **inventa** la fecha de nacimiento 1988-12-12 → 25 ✗). Saldo 0. Muestra que cambiar el texto de una herramienta mueve decisiones del modelo en otras tareas: por eso medimos siempre las 30.
+
+**Ruido.** Con temperatura 0 y semilla fija, el modelo es determinista frente a un mismo prompt: entre v0, B y C, las 23 tareas donde el mecanismo no se activó dieron idéntico (mismos tokens). No es estable frente a cambios del prompt (v3). La cota de ruido formal, con repeticiones, queda para el Bloque 2.
+
+## A.6 Por qué fallan las 11 que siguen mal (v3)
+
+| Causa | Tareas | Qué haríamos |
+|---|---|---|
+| El resultado de `partidos` (52–64 partidos) se recorta a 4.000 caracteres: el modelo ve ~20 y cuenta mal | mun-004, 018, 027 | Rediseñar las herramientas: filtros y conteo (Bloque 2) |
+| Inventa en las imposibles: ve que el dato no está y contesta de memoria | mun-013 ("United States" para 2023), mun-022 (91.000 espectadores) | Herramientas que digan lo que no hay + verificador de evidencia (Bloque 2) |
+| Inventa un dato intermedio | mun-029 (fecha de nacimiento) | Verificador de evidencia (Bloque 2) |
+| Razona o calcula mal | mun-009, 016, 025, 028, 030 | Planificación o verificación (Bloque 2); algunas pueden quedar |
+
+## A.7 Línea de base a libro cerrado
+
+El mismo modelo, las mismas 30 preguntas, **sin herramientas**: contesta de memoria (`libro_cerrado.py` del kit; trazas `trazas/libro_cerrado_local`).
+
+| | Libro cerrado | Agente v3 |
+|---|---|---|
+| Aciertos (de 30) | **5** (17%) | **19** (63%) |
+| Fáciles / medias / difíciles | 5 / 0 / 0 | 10 / 7 / 2 |
+| Imposibles bien negadas (de 4) | 1 | 2 |
+| Inventó en imposibles | 3 | 2 |
+| Llamadas al modelo | 30 | 103 |
+| Tokens | 2.945 | 149.679 |
+
+**Lectura.**
+- El modelo sabe algo de fútbol: acierta de memoria fechas y números famosos (la final de 2010, los 12 goles de Pelé). Pero **no acierta ninguna media ni difícil**: todo lo que encadena datos lo inventa con seguridad (Kempes "31 años", Messi "10 goles" en vez de 13, "Uruguay" como sede de 1978).
+- Lo que compra el agente: **+14 aciertos**, y cada uno respaldado por una traza que muestra de dónde salió el dato. A libro cerrado no hay forma de saber cuáles de sus respuestas son ciertas.
+- Lo que cuesta: ~3,4 veces más llamadas y ~50 veces más tokens.
+- En las imposibles el agente mejora poco (1 → 2 bien negadas, 3 → 2 inventadas): es la debilidad principal que atacamos en el Bloque 2.
+
+(Las cifras de la T4 se agregan en A.8.)
+
+## A.8 Resultado final en la T4
+_(pendiente: corrida `trazas/final_v3_t4`, ver `COLAB_PASOS.md`)_
+
+Nota: las comparaciones entre versiones (A.5) se midieron en la máquina local (Ollama 0.40.13); la versión final y la línea de base se miden en la T4 (Ollama 0.40.10, la del kit) para los tiempos que reporta el informe.

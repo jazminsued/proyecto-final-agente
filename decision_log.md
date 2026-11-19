@@ -108,3 +108,10 @@ Habíamos planeado una v4 del Bloque 1 que rediseñara `partidos` (devuelve 52�
   - Otros cambios de valor, sin cambiar el resultado: mun-009 (93 → 20, esperado 22), mun-022 (91800 → 91000, inventado), mun-028 (6 → 5, esperado 1).
 - Lectura: el arreglo funcionó para lo que apuntaba (mun-024). Lo de mun-029 muestra que un cambio chico en el texto de las herramientas mueve otras decisiones del modelo; con temperatura 0 es determinista para un mismo prompt, pero no estable frente a cambios del prompt. La falla nueva (un dato inventado que entra a `calcular`) es exactamente lo que un **chequeo de evidencia** atraparía: "1988-12-12" no sale de ninguna observación. Lo dejamos para el Bloque 2.
 - Mantenemos v3: arregla una falla causada por nuestro harness (el ejemplo con un id real); la de mun-029 es del modelo.
+
+## 2026-11-19 — Cierre del Bloque 1
+
+- **Versión final: v3** (etiqueta `bloque1-final`). Elegida por el grupo: mismo puntaje que v2 (19/30) pero sin la falla del id copiado, que era causada por nuestro harness.
+- **Libro cerrado** (local, `trazas/libro_cerrado_local`): 5/30, 0 medias y 0 difíciles, 3 de 4 imposibles inventadas. El agente suma +14 aciertos verificables a ~50 veces el costo en tokens.
+- Pendiente: correr v3 y libro cerrado en la T4 (`COLAB_PASOS.md`) y completar A.8 del informe.
+- El informe (`informe_final.md`, Apéndice A) tiene todo el Bloque 1: qué construimos, decisiones con motivo, arreglo explicado (mun-008), tarea negada (mun-012), historia de versiones, causas de las fallas restantes y libro cerrado.
