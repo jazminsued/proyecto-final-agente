@@ -135,3 +135,10 @@ Habíamos planeado una v4 del Bloque 1 que rediseñara `partidos` (devuelve 52�
 **Conjunto de evaluación** (`tareas/mundial_propias.json`, generado por `tareas/verificadores_propias.py`, que recalcula cada respuesta con SQL, sin modelo ni herramientas): **29 tareas** (8 fáciles, 12 medias, 9 difíciles; 6 imposibles). Las preguntas las escribió el grupo; el asistente propuso reformulaciones donde eran ambiguas o sin respuesta única y el grupo decidió (historial en `tareas/propias_borrador.md`).
 
 **CONGELADO** en este commit, antes de correr el agente sobre él. Cualquier cambio posterior va como entrada en este registro.
+
+## 2026-11-19 — Bloque 2: agente base con herramientas propias (exploración, local)
+
+- Propias: **17/29** (imposibles bien negadas 2/6). Kit: **22/30** (v3 con herramientas del kit: 19/30). Trazas `trazas/b2_base_*`, análisis completo en `resultados/b2_base_analisis.md`.
+- Las herramientas nuevas arreglan 6 tareas del kit y empeoran 4 (+3 netos), a casi el doble de tokens (271.586 vs 149.679).
+- Fallas con las propias: inventa en imposibles (4, una de ellas se negó pero escribió la negación como texto), confunde "más joven" con el premio "mejor joven" (2), se equivoca de camino (4), lee mal un resultado correcto (2).
+- Propuesta para las dos decisiones: **verificador de la respuesta** (ataca las invenciones) y **planificación** (ataca los caminos equivocados). Pendiente de decisión del grupo.
