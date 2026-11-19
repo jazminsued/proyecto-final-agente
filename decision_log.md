@@ -1,0 +1,91 @@
+# Registro de decisiones
+
+## 2026-11-17 — Día 1: presupuesto y plan
+
+**Grupo:** Moreira Lourdes, Silva Isaac y Sued Jazmin
+
+**Cómputo:** Colab T4 gratuito (referencia para los tiempos) + máquinas propias para desarrollar.
+Ollama local 0.40.13 (el kit pide 0.40.10: en Colab usamos la del kit; si medimos local, lo declaramos).
+
+**Dominio del Bloque 2:** Mundial (no presentamos propuesta de dominio propio a tiempo).
+Armamos un conjunto propio de ≥15 tareas sobre los datos del Mundial.
+
+**Plan:**
+- 17–18/11: repo desde la plantilla, kit andando (uv sync, datos, tests en verde) ✅
+- 19–22/11: Bloque 1 — implementar `bucle`, correr las 30 tareas, documentar un arreglo
+- 22–25/11: Bloque 2 — conjunto de evaluación (congelarlo antes de medir), líneas de base, 2 decisiones
+- 26–28/11: informe final, trazas en el repo
+
+**Qué recortaríamos primero:** (completar)
+
+## 2026-11-17 — Bloque 1: primera versión del loop (v0)
+
+Partimos del `agente()` del Notebook A de la clase 11 y lo adaptamos al kit. Decisiones que **no** salen del enunciado, con su motivo:
+
+| Decisión | Motivo |
+|---|---|
+| Validación de argumentos escrita a mano (tipos, obligatorios, sobrantes), sin `jsonschema` | El enunciado no permite librerías externas en el Bloque 1 |
+| Los errores vuelven al modelo con qué falló, qué se esperaba (la firma) y qué hacer | En la clase (§3.6), un error que enseña hace que el modelo corrija en la vuelta siguiente |
+| Si el modelo escribe texto sin llamar herramientas, le recordamos usar `terminar` (hasta 2 veces) y después cortamos con `error` | El kit avisa que los modelos a veces "escriben" la llamada; preferimos darle otra oportunidad antes que perder la respuesta |
+| `terminar` con `"null"`, `"none"` o vacío como texto cuenta como negarse | Es lo que el modelo quiso decir; evita contar como "inventó" un null mal escrito |
+| Si pide otras herramientas después de `terminar` en la misma respuesta, se ignoran (y queda en la traza) | `terminar` es la decisión final |
+| Una llamada repetida idéntica se ejecuta igual pero con un aviso "ya hiciste esta llamada" | La clase (§3.7) muestra el loop repetido como falla típica; avisar es más barato que cortar |
+| Reintentos: hasta 3, con espera 1 s, 2 s, 4 s; no se reintenta si el prompt no entra en `num_ctx` | Un error de red es pasajero; un prompt demasiado largo va a fallar igual |
+| Timeout por herramienta: 10 s (en un hilo aparte) | Una consulta colgada no tiene que colgar al agente |
+| Recorte de resultados a 4.000 caracteres con aviso de cuántos faltan | Lo que vuelve se relee en cada vuelta (clase §3.9) |
+| Eventos extra en la traza: `parada` (por qué cortó), `texto_sin_herramienta`, `pedidos_ignorados` | Una corrida sin razón de parada no se puede auditar |
+
+**Tests:** 13 tests nuevos (`tests/test_bucle.py`) con un modelo guionado, uno por freno. Cambiamos 3 tests del kit que asumían que el loop no estaba implementado.
+
+**Primera prueba con el modelo real** (pregunta ancla, mun-024): traza válida, pero se negó a responder. La traza muestra que en el paso 2 pidió `buscar_jugador("P-14758")`: un id que no vino de ningún resultado, sino del **ejemplo de la descripción** de la herramienta (`por ejemplo P-14758`, que es Messi). Candidato para el "arreglo explicado".
+
+## 2026-11-17 — Resultado de v0 (30 tareas públicas, máquina local, no T4)
+
+Corrida `trazas/v0_base` · CSV en `resultados/v0_base.csv`.
+
+- **Aciertos: 15 de 30** (fáciles 9/13, medias 6/10, difíciles 0/7). Imposibles bien negadas: 1 de 4.
+- 108 llamadas al modelo · 174.290 tokens · 1.412 s.
+- Resultados: acierto 15 · error de respuesta 6 · sin respuesta 6 · inventó 2 · se negó (siendo posible) 1.
+
+**Lectura de las trazas de las 6 sin respuesta:**
+- **5 de 6 (mun-008, 009, 026, 029, 030): el modelo escribió la llamada a `terminar` como texto** (por ejemplo `terminar("8", "...")` o un JSON suelto) en vez de llamarla. Los 2 recordatorios no alcanzaron: repitió el mismo texto. En 3 de esas 5 la respuesta escrita era la correcta (8, 9733, 23).
+- 1 de 6 (mun-023): pidió `partidos(1978)` cinco veces seguidas; nuestro aviso de "llamada repetida" volvía a mandar el resultado entero, la conversación creció y pasó los 8.192 tokens de `num_ctx`.
+- mun-024 (se negó): el id `P-14758` copiado del ejemplo de la descripción de la herramienta.
+
+## 2026-11-17 — Decisión: qué hacer cuando el modelo escribe `terminar` como texto
+
+**El problema (visto en las trazas de v0):** en 5 de las 6 tareas sin respuesta, el modelo tenía la respuesta pero escribió la llamada como texto (`terminar("8", "...")`, o un JSON suelto) en vez de llamar a la herramienta. Ollama solo pone en `tool_calls` lo que viene entre etiquetas `<tool_call>`; lo demás queda como texto, y nuestro loop solo miraba `tool_calls`. Los recordatorios no sirvieron: el modelo repitió el mismo texto.
+
+**Opciones que consideramos** (las tres las propuso el asistente de código; el grupo eligió comparar B y C en lugar de quedarse con una):
+
+| Opción | Qué hace | A favor | En contra |
+|---|---|---|---|
+| A · Pedírselo mejor en el prompt | Instrucciones más fuertes | Gratis | Ya lo decía el prompt y no alcanzó: "advertir no alcanza" (clase 12 §4.3) |
+| **B · Forzar el formato** | Si escribe texto, una llamada más con la salida restringida a `{respuesta, motivo}` (parámetro `formato` de Ollama) | El formato queda garantizado; es el modelo quien entrega la respuesta | Una llamada más; garantiza la forma, no el contenido |
+| **C · Leer el texto** | El programa busca un `terminar(...)` dentro del texto | No cuesta llamadas | Más frágil: depende de reconocer cada forma de escribirlo |
+
+**Descartamos A** porque ya estaba en el prompt y en el recordatorio.
+
+**Cómo comparamos (controlado):** el único cambio entre v0, B y C es la clave `[loop] terminar_texto` (`configs/opcion_B_forzar.toml`, `configs/opcion_C_leer.toml`). Mismo modelo, mismo prompt, mismas herramientas, temperatura 0 y semilla 1337. **No** arreglamos todavía las otras dos fallas (aviso de llamada repetida y el id de ejemplo) para que la diferencia se deba solo a esta decisión.
+
+**Tests:** 10 tests nuevos, con los textos reales copiados de las trazas de v0. Prueba manual de B en mun-008: el modelo escribió `terminar("8", ...)` como texto, la llamada forzada devolvió `{"respuesta": "8", ...}` y la tarea quedó respondida.
+
+**Resultados:** ver la próxima entrada y `resultados/comparacion_terminar_texto.md`.
+
+## 2026-11-17 — Resultados: v0 vs B (forzar) vs C (leer)
+
+Detalle completo, tarea por tarea: `resultados/comparacion_terminar_texto.md`. CSV crudos: `resultados/v0_base.csv`, `resultados/v1_opcionB_forzar.csv`, `resultados/v1_opcionC_leer.csv`.
+
+| | v0 | B · forzar | C · leer |
+|---|---|---|---|
+| Aciertos (de 30) | 15 | **19** | 18 |
+| Difíciles (de 7) | 0 | 2 | 2 |
+| Imposibles bien negadas (de 4) | 1 | 2 | 1 |
+| Sin respuesta | 6 | 0 | 1 |
+| Tokens | 174.290 | 139.142 | 155.876 |
+
+- Las 90 trazas son válidas; no hubo reintentos ni tareas cortadas por el runner (un corte de internet durante la corrida no afectó porque Ollama corre local).
+- 23 de 30 tareas dieron exactamente lo mismo en las tres corridas (mismos tokens): con temperatura 0 y semilla fija, el modelo es determinista acá. Las diferencias vienen solo del mecanismo.
+- B y C recuperan los mismos 3 aciertos reales (mun-008, 026, 029). En mun-009 y mun-030 el texto existía pero la respuesta era incorrecta: el problema ahí es de razonamiento, no de formato.
+- La diferencia B vs C es solo mun-023 (imposible). B la cuenta como acierto, pero el modelo se negó **sin consultar ninguna herramienta**: acertó sin evidencia. C cayó en el loop de llamadas repetidas → pasó `num_ctx` (falla de v0 todavía abierta).
+- **Pendiente de decidir con el grupo:** cuál queda como versión oficial. Recomendación del asistente: B, por robustez (también cubre cuando el modelo escribe como texto una llamada que no es `terminar`), aceptando 1 llamada extra cuando se activa.

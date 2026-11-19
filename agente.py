@@ -27,20 +27,367 @@ Qué usar:
   HERRAMIENTAS[nombre](**argumentos)  -> datos, o {"error": ...}
 """
 import argparse
+import ast
+import json
+import re
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as TiempoAgotado
 from pathlib import Path
 
 import config as configuracion
 import llm
-from herramientas.mundial import FICHAS, HERRAMIENTAS  # noqa: F401  (los vas a usar en `bucle`)
+from herramientas.mundial import FICHAS, HERRAMIENTAS
 from trazas.registro import Registro, SinRegistro
 
 RAIZ = Path(__file__).resolve().parent
 
 
+# =================================================================================================
+# 1 · Las instrucciones que lee el modelo al empezar (el "mensaje de sistema").
+#     Decisión nuestra: reglas cortas y concretas. La 5 es la que pide el enunciado: si los datos
+#     no alcanzan, se niega con respuesta = null en lugar de inventar.
+# =================================================================================================
+SISTEMA = """Respondés preguntas sobre los Mundiales de fútbol usando SOLO las herramientas.
+Reglas:
+1. No respondas de memoria. Cada dato de tu respuesta tiene que salir de un resultado de herramienta.
+2. Para cualquier cuenta o diferencia entre fechas usá `calcular`; no hagas cuentas de cabeza.
+3. Los nombres de las selecciones están en inglés (Netherlands, Germany, Brazil...).
+4. Siempre terminás llamando a la herramienta `terminar(respuesta, motivo)`. Nunca escribas la respuesta como texto suelto.
+5. Si las herramientas no tienen el dato que pide la pregunta (un Mundial que no está en la base, o un dato que la base no registra), llamá a `terminar` con respuesta null y en `motivo` decí qué dato falta. No inventes.
+6. En `respuesta` poné solo lo que pide el formato de la pregunta, sin explicaciones ni unidades."""
+
+EMPUJON = ("No llamaste a ninguna herramienta. Para terminar tenés que llamar a `terminar(respuesta, motivo)`; "
+           "si todavía te falta un dato, pedilo con una herramienta.")
+
+
+# =================================================================================================
+# 2 · Validar el pedido del modelo ANTES de ejecutarlo (salida mal formada).
+#     Hecho a mano, con la biblioteca estándar: el enunciado no deja usar librerías en el Bloque 1.
+#     Si algo está mal, el mensaje dice qué falló, qué se esperaba y qué hacer (un "error que enseña").
+# =================================================================================================
+FICHAS_POR_NOMBRE = {f["function"]["name"]: f["function"] for f in FICHAS}
+
+
+def _cumple_tipo(valor, tipo) -> bool:
+    tipos = tipo if isinstance(tipo, list) else [tipo]
+    for t in tipos:
+        if t == "integer" and isinstance(valor, int) and not isinstance(valor, bool):
+            return True
+        if t == "number" and isinstance(valor, (int, float)) and not isinstance(valor, bool):
+            return True
+        if (t == "string" and isinstance(valor, str)) or (t == "boolean" and isinstance(valor, bool)):
+            return True
+        if t == "null" and valor is None:
+            return True
+    return False
+
+
+def firma(nombre: str) -> str:
+    """goleadores(torneo: integer, n: integer opcional): lo que se le muestra al modelo en un error."""
+    esquema = FICHAS_POR_NOMBRE[nombre]["parameters"]
+    obligatorios = esquema.get("required", [])
+    partes = [f"{k}: {v.get('type')}{'' if k in obligatorios else ' opcional'}"
+              for k, v in esquema.get("properties", {}).items()]
+    return f"{nombre}({', '.join(partes)})"
+
+
+def leer_argumentos(crudos) -> tuple[dict | None, str | None]:
+    """Ollama suele dar un dict; si llega texto, se intenta leer como JSON. Devuelve (args, error)."""
+    if crudos is None:
+        return {}, None
+    if isinstance(crudos, dict):
+        return crudos, None
+    if isinstance(crudos, str):
+        try:
+            leidos = json.loads(crudos) if crudos.strip() else {}
+        except json.JSONDecodeError as error:
+            return None, f"Los argumentos no son JSON válido ({error.msg}). Escribilos como un objeto JSON."
+        if isinstance(leidos, dict):
+            return leidos, None
+    return None, "Los argumentos tienen que ser un objeto JSON, por ejemplo {\"torneo\": 1978}."
+
+
+def validar(nombre: str, args: dict) -> str | None:
+    """None si el pedido se puede ejecutar; si no, un mensaje para el modelo."""
+    if nombre not in FICHAS_POR_NOMBRE:
+        return f"No existe la herramienta `{nombre}`. Las que hay son: {', '.join(FICHAS_POR_NOMBRE)}."
+    esquema = FICHAS_POR_NOMBRE[nombre]["parameters"]
+    propiedades = esquema.get("properties", {})
+    problemas = [f"falta `{k}`" for k in esquema.get("required", []) if k not in args]
+    problemas += [f"`{k}` no existe" for k in args if k not in propiedades]
+    problemas += [f"`{k}` debería ser {propiedades[k]['type']} y llegó {json.dumps(v, ensure_ascii=False)}"
+                  for k, v in args.items() if k in propiedades and not _cumple_tipo(v, propiedades[k]["type"])]
+    if problemas:
+        return (f"Argumentos inválidos para `{nombre}`: {'; '.join(problemas)}. "
+                f"La herramienta espera {firma(nombre)}. Corregí el pedido y volvé a intentar.")
+    return None
+
+
+# =================================================================================================
+# 3 · Ejecutar una herramienta sin que el agente se caiga (herramientas que fallan).
+#     Excepción → error; tarda demasiado → error; resultado vacío → aviso. Todo vuelve al modelo.
+# =================================================================================================
+_EJECUTOR = ThreadPoolExecutor(max_workers=1)
+
+
+def ejecutar(nombre: str, args: dict, timeout_s: float) -> tuple[object, bool]:
+    """Devuelve (resultado, ok)."""
+    futuro = _EJECUTOR.submit(HERRAMIENTAS[nombre], **args)
+    try:
+        resultado = futuro.result(timeout=timeout_s)
+    except TiempoAgotado:
+        return {"error": f"La herramienta `{nombre}` tardó más de {timeout_s:g} s y se cortó."}, False
+    except Exception as error:  # cualquier falla de la herramienta vuelve como observación
+        return {"error": f"La herramienta `{nombre}` falló: {type(error).__name__}: {error}"}, False
+    if resultado in (None, [], {}, ""):
+        return {"aviso": "La herramienta no devolvió resultados. Probá otro argumento o, si el dato no "
+                         "existe en la base, terminá con respuesta null."}, True
+    if isinstance(resultado, dict) and "error" in resultado:
+        return resultado, False
+    return resultado, True
+
+
+# =================================================================================================
+# 4 · Recortar resultados largos (contexto). Cada resultado se relee en todas las vueltas que siguen,
+#     así que no dejamos que uno solo llene la ventana. El aviso le dice al modelo que hay más.
+# =================================================================================================
+def recortar(texto: str, tope: int) -> tuple[str, bool]:
+    if len(texto) <= tope:
+        return texto, False
+    return (texto[:tope] + f"\n[RECORTADO: se muestran {tope} de {len(texto)} caracteres. "
+                           "Si te falta algo, pedilo con un filtro más específico.]"), True
+
+
+# =================================================================================================
+# 5 · Llamar al modelo con reintentos (errores del servidor). Espera 1 s, 2 s, 4 s...
+#     Si el prompt no entra en num_ctx (ContextOverflow) no se reintenta: daría lo mismo.
+# =================================================================================================
+def llamar_modelo(mensajes: list, config: dict, registro, paso: int, *, herramientas=FICHAS,
+                  formato: dict | None = None) -> llm.Respuesta:
+    m = config["modelo"]
+    max_reintentos = config["frenos"].get("max_reintentos", 3)
+    for intento in range(1, max_reintentos + 2):
+        try:
+            return llm.chat(mensajes, modelo=m["nombre"], num_ctx=m["num_ctx"], temperatura=m["temperatura"],
+                            semilla=m["semilla"], think=m["think"], num_predict=m["num_predict"],
+                            herramientas=herramientas, formato=formato, timeout_s=m["timeout_s"])
+        except llm.ContextOverflow:
+            raise
+        except llm.LLMError as error:
+            if intento > max_reintentos:
+                raise
+            registro.evento("reintento_modelo", paso=paso, motivo=str(error)[:200], intento=intento)
+            time.sleep(2 ** (intento - 1))
+    raise AssertionError("no se llega acá")
+
+
+# =================================================================================================
+# 5b · Cuando el modelo escribe texto en vez de llamar a `terminar` (config [loop] terminar_texto).
+#      v0 "recordar": le recordamos usar `terminar`.
+#      Opción B "forzar": una llamada más, con la salida RESTRINGIDA a {respuesta, motivo}: Ollama no
+#        deja que el modelo escriba otra cosa (decodificación restringida, clase 11 §2.7).
+#      Opción C "leer": el programa busca un `terminar(...)` escrito dentro del texto.
+# =================================================================================================
+FORMATO_FINAL = {"type": "object",
+                 "properties": {"respuesta": {"type": ["string", "null"]}, "motivo": {"type": "string"}},
+                 "required": ["respuesta", "motivo"]}
+PEDIDO_FINAL = ("Dame tu respuesta final como un objeto JSON {\"respuesta\": ..., \"motivo\": ...}. "
+                "`respuesta` es solo lo que pide el formato de la pregunta, o null si los datos de las "
+                "herramientas no alcanzan para responder. No inventes.")
+
+
+def forzar_final(mensajes: list, config: dict, registro, paso: int) -> dict | None:
+    """Opción B. Devuelve {respuesta, motivo}, o None si ni así salió algo legible."""
+    r = llamar_modelo(mensajes + [{"role": "user", "content": PEDIDO_FINAL}], config, registro, paso,
+                      herramientas=None, formato=FORMATO_FINAL)
+    registro.evento("llamada_modelo", paso=paso, modelo=config["modelo"]["nombre"],
+                    num_ctx=config["modelo"]["num_ctx"], tokens_entrada=r.tokens_entrada,
+                    tokens_salida=r.tokens_salida, duracion_ms=r.duracion_ms, razon_fin=r.razon_fin,
+                    forzada=True)
+    try:
+        leido = json.loads(r.mensaje.get("content") or "")
+    except json.JSONDecodeError:
+        return None
+    return leido if isinstance(leido, dict) else None
+
+
+def _valor_literal(nodo):
+    """Un argumento escrito como texto: "8", 8, None o null."""
+    if isinstance(nodo, ast.Name) and nodo.id in ("null", "None"):
+        return None
+    return ast.literal_eval(nodo)
+
+
+def leer_terminar_de_texto(texto: str) -> dict | None:
+    """Opción C. Busca en el texto las formas que vimos en las trazas de v0:
+         terminar("8", "motivo")                                 (como una llamada de Python)
+         {"name": "terminar", "arguments": {"respuesta": ...}}   (el JSON de la llamada, suelto)
+         {"respuesta": "9733", "motivo": "..."}                  (solo los argumentos)
+    Devuelve {respuesta, motivo}, o None si no encuentra ninguna."""
+    texto = texto or ""
+    decodificador = json.JSONDecoder()
+    for i, caracter in enumerate(texto):                 # 1 · algún objeto JSON dentro del texto
+        if caracter != "{":
+            continue
+        try:
+            objeto, _ = decodificador.raw_decode(texto[i:])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(objeto, dict) and objeto.get("name") == "terminar":
+            args, _ = leer_argumentos(objeto.get("arguments"))
+            if args is not None and "respuesta" in args:
+                return args
+        if isinstance(objeto, dict) and "respuesta" in objeto:
+            return objeto
+    coincidencia = re.search(r"terminar\s*\(.*\)", texto, re.DOTALL)   # 2 · terminar(...) como código
+    if coincidencia:
+        try:
+            llamada = ast.parse(coincidencia.group(0), mode="eval").body
+            posicionales = [_valor_literal(a) for a in llamada.args]
+            por_nombre = {k.arg: _valor_literal(k.value) for k in llamada.keywords}
+        except (SyntaxError, ValueError):
+            return None
+        args = dict(zip(("respuesta", "motivo"), posicionales)) | por_nombre
+        if "respuesta" in args:
+            return {"respuesta": args["respuesta"], "motivo": str(args.get("motivo", ""))}
+    return None
+
+
+def _respuesta_de_terminar(args: dict) -> str | None:
+    """`terminar` con null (o con el texto "null"/vacío) quiere decir: los datos no alcanzan."""
+    valor = args.get("respuesta")
+    if valor is None:
+        return None
+    texto = str(valor).strip()
+    return None if texto.casefold() in ("", "null", "none") else texto
+
+
+# =================================================================================================
+# 6 · El loop.
+# =================================================================================================
 def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
-    """Devuelve (estado, respuesta, pasos). Estados: respondida, negada, tope_pasos, tope_tokens, error."""
-    raise NotImplementedError("el loop todavía no está implementado: es el trabajo del Bloque 1")
+    """Devuelve (estado, respuesta, pasos). Estados: respondida, negada, tope_pasos, tope_tokens, error.
+
+    En cada vuelta (= un paso = una llamada al modelo):
+      a. se revisan los frenos (tokens y tiempo) antes de pagar otra llamada;
+      b. se llama al modelo con toda la conversación;
+      c. si no pidió herramientas, se le recuerda que tiene que usar `terminar`;
+      d. si pidió herramientas, se valida y ejecuta cada una, y cada resultado vuelve a la lista;
+      e. si una de ellas es `terminar`, la corrida termina ahí.
+    """
+    frenos = config["frenos"]
+    tope_caracteres = config["contexto"]["tope_resultado_caracteres"]
+    timeout_herramienta = config.get("herramientas", {}).get("timeout_s", 10)
+    max_empujones = frenos.get("max_empujones", 2)
+    max_seg = frenos.get("max_seg")
+    modo_texto = config.get("loop", {}).get("terminar_texto", "recordar")
+    if modo_texto not in ("recordar", "forzar", "leer"):
+        raise configuracion.ConfigError(f"loop.terminar_texto desconocido: {modo_texto!r}")
+
+    mensajes = [{"role": "system", "content": SISTEMA}, {"role": "user", "content": pregunta}]
+    tokens_gastados, empujones, inicio = 0, 0, time.monotonic()
+    vistas: dict[str, int] = {}           # firma de cada llamada → cuántas veces se pidió
+
+    for paso in range(1, frenos["max_pasos"] + 1):
+        # a · Frenos que se miran antes de llamar.
+        if tokens_gastados >= frenos["max_tokens"]:
+            registro.evento("parada", paso=paso, motivo=f"se gastaron {tokens_gastados} tokens")
+            return "tope_tokens", None, paso - 1
+        if max_seg and time.monotonic() - inicio > max_seg:
+            registro.evento("parada", paso=paso, motivo=f"se pasaron los {max_seg} s")
+            return "error", None, paso - 1
+
+        # b · Llamar al modelo.
+        try:
+            r = llamar_modelo(mensajes, config, registro, paso)
+        except llm.ContextOverflow as error:
+            registro.evento("parada", paso=paso, motivo=f"el prompt no entra en num_ctx: {str(error)[:200]}")
+            return "error", None, paso - 1
+        except llm.LLMError as error:
+            registro.evento("parada", paso=paso, motivo=f"el servidor no respondió: {str(error)[:200]}")
+            return "error", None, paso - 1
+        tokens_gastados += r.tokens_entrada + r.tokens_salida
+        registro.evento("llamada_modelo", paso=paso, modelo=config["modelo"]["nombre"],
+                        num_ctx=config["modelo"]["num_ctx"], tokens_entrada=r.tokens_entrada,
+                        tokens_salida=r.tokens_salida, duracion_ms=r.duracion_ms, razon_fin=r.razon_fin)
+        mensajes.append(r.mensaje)
+        pedidos = r.mensaje.get("tool_calls") or []
+
+        # c · Sin pedidos: el modelo escribió texto. Qué hacemos depende de [loop] terminar_texto.
+        if not pedidos:
+            texto = r.mensaje.get("content") or ""
+            registro.evento("texto_sin_herramienta", paso=paso, texto=texto[:300], modo=modo_texto)
+
+            if modo_texto == "leer":                                   # opción C
+                leido = leer_terminar_de_texto(texto)
+                if leido is not None:
+                    respuesta = _respuesta_de_terminar(leido)
+                    registro.evento("terminar_leido_de_texto", paso=paso, respuesta=respuesta,
+                                    motivo=str(leido.get("motivo", ""))[:300])
+                    return ("negada" if respuesta is None else "respondida"), respuesta, paso
+
+            if modo_texto == "forzar":                                 # opción B
+                if paso + 1 > frenos["max_pasos"]:
+                    registro.evento("parada", paso=paso, motivo="no queda un paso para forzar la respuesta")
+                    return "tope_pasos", None, paso
+                try:
+                    leido = forzar_final(mensajes, config, registro, paso + 1)
+                except llm.LLMError as error:
+                    registro.evento("parada", paso=paso + 1, motivo=f"falló la llamada forzada: {str(error)[:200]}")
+                    return "error", None, paso + 1
+                if leido is None or "respuesta" not in leido:
+                    registro.evento("parada", paso=paso + 1, motivo="la llamada forzada no devolvió JSON legible")
+                    return "error", None, paso + 1
+                respuesta = _respuesta_de_terminar(leido)
+                registro.evento("terminar_forzado", paso=paso + 1, respuesta=respuesta,
+                                motivo=str(leido.get("motivo", ""))[:300])
+                return ("negada" if respuesta is None else "respondida"), respuesta, paso + 1
+
+            if empujones >= max_empujones:                             # v0 "recordar" (y C si no leyó nada)
+                registro.evento("parada", paso=paso, motivo="el modelo no llamó a terminar tras los recordatorios")
+                return "error", None, paso
+            empujones += 1
+            mensajes.append({"role": "user", "content": EMPUJON})
+            continue
+
+        # d · Con pedidos: uno por uno, cada uno con su resultado (aunque sea un error).
+        for i, pedido in enumerate(pedidos):
+            funcion = pedido.get("function") or {}
+            nombre = funcion.get("name") or "(sin nombre)"
+            id_llamada = pedido.get("id") or f"p{paso}_{i}"
+            args, error = leer_argumentos(funcion.get("arguments"))
+            registro.evento("llamada_herramienta", paso=paso, id=id_llamada, nombre=nombre,
+                            argumentos=args if args is not None else str(funcion.get("arguments")))
+            t0 = time.perf_counter()
+            error = error or validar(nombre, args)
+
+            # e · `terminar`: la atiende el loop, no una función.
+            if error is None and nombre == "terminar":
+                respuesta = _respuesta_de_terminar(args)
+                registro.evento("resultado_herramienta", paso=paso, id=id_llamada, ok=True, truncado=False,
+                                caracteres=0, duracion_ms=0, motivo=args.get("motivo"))
+                if i < len(pedidos) - 1:   # pidió más cosas después de terminar: se ignoran, y queda anotado
+                    registro.evento("pedidos_ignorados", paso=paso, cantidad=len(pedidos) - 1 - i)
+                return ("negada" if respuesta is None else "respondida"), respuesta, paso
+
+            if error is not None:
+                resultado, ok = {"error": error}, False
+            else:
+                resultado, ok = ejecutar(nombre, args, timeout_herramienta)
+                clave = nombre + json.dumps(args, sort_keys=True, ensure_ascii=False)
+                vistas[clave] = vistas.get(clave, 0) + 1
+                if vistas[clave] > 1:     # la misma llamada otra vez: se avisa, para cortar el loop repetido
+                    resultado = {"nota": "Ya hiciste esta misma llamada antes; el resultado es el mismo. "
+                                         "Usalo y seguí con otro paso.", "resultado": resultado}
+            texto, truncado = recortar(json.dumps(resultado, ensure_ascii=False), tope_caracteres)
+            registro.evento("resultado_herramienta", paso=paso, id=id_llamada, ok=ok, truncado=truncado,
+                            caracteres=len(texto), duracion_ms=round((time.perf_counter() - t0) * 1000))
+            mensajes.append({"role": "tool", "tool_name": nombre, "tool_call_id": id_llamada, "content": texto})
+
+    registro.evento("parada", paso=frenos["max_pasos"], motivo="se llegó al tope de pasos")
+    return "tope_pasos", None, frenos["max_pasos"]
 
 
 def entorno_del_servidor(modelo: str) -> dict:
