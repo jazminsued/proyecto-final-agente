@@ -38,6 +38,7 @@ from pathlib import Path
 
 import config as configuracion
 import llm
+from herramientas import propias
 from herramientas.mundial import FICHAS, HERRAMIENTAS
 from trazas.registro import Registro, SinRegistro
 
@@ -70,6 +71,17 @@ EMPUJON = ("No llamaste a ninguna herramienta. Para terminar tenés que llamar a
 FICHAS_POR_NOMBRE = {f["function"]["name"]: f["function"] for f in FICHAS}
 
 
+def conjunto_de_herramientas(config: dict) -> tuple[list, dict, dict]:
+    """[herramientas] conjunto: "kit" (Bloque 1, herramientas/mundial.py) o "propias" (Bloque 2,
+    herramientas/propias.py). Devuelve (fichas, fichas_por_nombre, funciones)."""
+    conjunto = config.get("herramientas", {}).get("conjunto", "kit")
+    if conjunto == "kit":
+        return FICHAS, FICHAS_POR_NOMBRE, HERRAMIENTAS
+    if conjunto == "propias":
+        return propias.FICHAS, {f["function"]["name"]: f["function"] for f in propias.FICHAS}, propias.HERRAMIENTAS
+    raise configuracion.ConfigError(f"herramientas.conjunto desconocido: {conjunto!r} (tiene que ser kit o propias)")
+
+
 def _cumple_tipo(valor, tipo) -> bool:
     tipos = tipo if isinstance(tipo, list) else [tipo]
     for t in tipos:
@@ -84,9 +96,9 @@ def _cumple_tipo(valor, tipo) -> bool:
     return False
 
 
-def firma(nombre: str) -> str:
+def firma(nombre: str, fichas_por_nombre: dict | None = None) -> str:
     """goleadores(torneo: integer, n: integer opcional): lo que se le muestra al modelo en un error."""
-    esquema = FICHAS_POR_NOMBRE[nombre]["parameters"]
+    esquema = (fichas_por_nombre or FICHAS_POR_NOMBRE)[nombre]["parameters"]
     obligatorios = esquema.get("required", [])
     partes = [f"{k}: {v.get('type')}{'' if k in obligatorios else ' opcional'}"
               for k, v in esquema.get("properties", {}).items()]
@@ -109,19 +121,23 @@ def leer_argumentos(crudos) -> tuple[dict | None, str | None]:
     return None, "Los argumentos tienen que ser un objeto JSON, por ejemplo {\"torneo\": 1978}."
 
 
-def validar(nombre: str, args: dict) -> str | None:
+def validar(nombre: str, args: dict, fichas_por_nombre: dict | None = None) -> str | None:
     """None si el pedido se puede ejecutar; si no, un mensaje para el modelo."""
-    if nombre not in FICHAS_POR_NOMBRE:
-        return f"No existe la herramienta `{nombre}`. Las que hay son: {', '.join(FICHAS_POR_NOMBRE)}."
-    esquema = FICHAS_POR_NOMBRE[nombre]["parameters"]
+    fichas_por_nombre = fichas_por_nombre or FICHAS_POR_NOMBRE
+    if nombre not in fichas_por_nombre:
+        return f"No existe la herramienta `{nombre}`. Las que hay son: {', '.join(fichas_por_nombre)}."
+    esquema = fichas_por_nombre[nombre]["parameters"]
     propiedades = esquema.get("properties", {})
     problemas = [f"falta `{k}`" for k in esquema.get("required", []) if k not in args]
     problemas += [f"`{k}` no existe" for k in args if k not in propiedades]
     problemas += [f"`{k}` debería ser {propiedades[k]['type']} y llegó {json.dumps(v, ensure_ascii=False)}"
                   for k, v in args.items() if k in propiedades and not _cumple_tipo(v, propiedades[k]["type"])]
+    problemas += [f"`{k}` tiene que ser uno de {propiedades[k]['enum']} y llegó {json.dumps(v, ensure_ascii=False)}"
+                  for k, v in args.items() if k in propiedades and "enum" in propiedades[k]
+                  and v is not None and v not in propiedades[k]["enum"]]
     if problemas:
         return (f"Argumentos inválidos para `{nombre}`: {'; '.join(problemas)}. "
-                f"La herramienta espera {firma(nombre)}. Corregí el pedido y volvé a intentar.")
+                f"La herramienta espera {firma(nombre, fichas_por_nombre)}. Corregí el pedido y volvé a intentar.")
     return None
 
 
@@ -132,9 +148,9 @@ def validar(nombre: str, args: dict) -> str | None:
 _EJECUTOR = ThreadPoolExecutor(max_workers=1)
 
 
-def ejecutar(nombre: str, args: dict, timeout_s: float) -> tuple[object, bool]:
+def ejecutar(nombre: str, args: dict, timeout_s: float, funciones: dict | None = None) -> tuple[object, bool]:
     """Devuelve (resultado, ok)."""
-    futuro = _EJECUTOR.submit(HERRAMIENTAS[nombre], **args)
+    futuro = _EJECUTOR.submit((funciones or HERRAMIENTAS)[nombre], **args)
     try:
         resultado = futuro.result(timeout=timeout_s)
     except TiempoAgotado:
@@ -285,8 +301,9 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
     modo_texto = config.get("loop", {}).get("terminar_texto", "recordar")
     if modo_texto not in ("recordar", "forzar", "leer"):
         raise configuracion.ConfigError(f"loop.terminar_texto desconocido: {modo_texto!r}")
+    fichas, fichas_por_nombre, funciones = conjunto_de_herramientas(config)
 
-    mensajes = [{"role": "system", "content": SISTEMA}, {"role": "user", "content": pregunta}]
+    mensajes =[{"role": "system", "content": SISTEMA}, {"role": "user", "content": pregunta}]
     tokens_gastados, empujones, inicio = 0, 0, time.monotonic()
     vistas: dict[str, int] = {}           # firma de cada llamada → cuántas veces se pidió
 
@@ -301,7 +318,7 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
 
         # b · Llamar al modelo.
         try:
-            r = llamar_modelo(mensajes, config, registro, paso)
+            r = llamar_modelo(mensajes, config, registro, paso, herramientas=fichas)
         except llm.ContextOverflow as error:
             registro.evento("parada", paso=paso, motivo=f"el prompt no entra en num_ctx: {str(error)[:200]}")
             return "error", None, paso - 1
@@ -361,7 +378,7 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
             registro.evento("llamada_herramienta", paso=paso, id=id_llamada, nombre=nombre,
                             argumentos=args if args is not None else str(funcion.get("arguments")))
             t0 = time.perf_counter()
-            error = error or validar(nombre, args)
+            error = error or validar(nombre, args, fichas_por_nombre)
 
             # e · `terminar`: la atiende el loop, no una función.
             if error is None and nombre == "terminar":
@@ -375,7 +392,7 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
             if error is not None:
                 resultado, ok = {"error": error}, False
             else:
-                resultado, ok = ejecutar(nombre, args, timeout_herramienta)
+                resultado, ok = ejecutar(nombre, args, timeout_herramienta, funciones)
                 clave = nombre + json.dumps(args, sort_keys=True, ensure_ascii=False)
                 vistas[clave] = vistas.get(clave, 0) + 1
                 if vistas[clave] > 1:     # la misma llamada otra vez: se avisa, para cortar el loop repetido

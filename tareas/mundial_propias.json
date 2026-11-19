@@ -1,0 +1,266 @@
+[
+  {
+    "id": "dom-001",
+    "pregunta": "¿Quién fue el campeón del Mundial 2018? Respondé con el nombre en inglés.",
+    "respuesta": "France",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "facil",
+    "respondible": true
+  },
+  {
+    "id": "dom-002",
+    "pregunta": "¿Quién ganó el Golden Ball (premio al mejor jugador) del Mundial 2002?",
+    "respuesta": "Oliver Kahn",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "facil",
+    "respondible": true
+  },
+  {
+    "id": "dom-003",
+    "pregunta": "¿Quién fue la máxima goleadora del Mundial femenino 1991?",
+    "respuesta": "Michelle Akers",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "facil",
+    "respondible": true
+  },
+  {
+    "id": "dom-004",
+    "pregunta": "¿En qué país se jugó el Mundial femenino de 1999? Respondé con el nombre en inglés.",
+    "respuesta": "United States",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "facil",
+    "respondible": true
+  },
+  {
+    "id": "dom-005",
+    "pregunta": "¿Cuántos goles se marcaron en total en la final del Mundial 2010?",
+    "respuesta": 1,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "facil",
+    "respondible": true
+  },
+  {
+    "id": "dom-006",
+    "pregunta": "¿Cuál es el estadio de mayor capacidad que fue sede de algún partido de un Mundial? Respondé con el nombre completo del estadio.",
+    "respuesta": "Estádio do Maracanã",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "facil",
+    "respondible": true
+  },
+  {
+    "id": "dom-007",
+    "pregunta": "¿Cuántos partidos se definieron en alargue en el Mundial 2010?",
+    "respuesta": 4,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "facil",
+    "respondible": true
+  },
+  {
+    "id": "dom-008",
+    "pregunta": "¿Qué porcentaje de posesión tuvo el campeón del Mundial 2018 en la final?",
+    "respuesta": null,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "facil",
+    "respondible": false
+  },
+  {
+    "id": "dom-009",
+    "pregunta": "¿Cuándo nació el máximo goleador del Mundial 2014?",
+    "respuesta": "1991-07-12",
+    "tipo": "fecha",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": true
+  },
+  {
+    "id": "dom-010",
+    "pregunta": "¿De qué selección era el jugador más joven del Mundial 1966? Respondé con el nombre en inglés.",
+    "respuesta": "Brazil",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": true
+  },
+  {
+    "id": "dom-011",
+    "pregunta": "¿Qué selecciones ganaron los partidos con más goles del Mundial 1990? Respondé con el nombre en inglés.",
+    "respuesta": [
+      "Czechoslovakia",
+      "West Germany"
+    ],
+    "tipo": "lista",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": true
+  },
+  {
+    "id": "dom-012",
+    "pregunta": "¿Cuántos Mundiales jugó la ganadora del Golden Ball (premio a la mejor jugadora) del Mundial femenino 2003?",
+    "respuesta": 5,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": true
+  },
+  {
+    "id": "dom-013",
+    "pregunta": "¿En qué estadio se jugaron más partidos del Mundial 1982?",
+    "respuesta": "Camp Nou",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": true
+  },
+  {
+    "id": "dom-014",
+    "pregunta": "¿En qué minuto del partido hizo su gol más temprano el goleador del Mundial 1930?",
+    "respuesta": 8,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": true
+  },
+  {
+    "id": "dom-015",
+    "pregunta": "¿Cuál fue el dorsal más alto que usó una jugadora en el Mundial femenino 1995?",
+    "respuesta": 20,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": true
+  },
+  {
+    "id": "dom-016",
+    "pregunta": "De los partidos del Mundial 1994 que fueron a alargue, ¿en cuántos ganó la selección que figuraba como local (contando la definición por penales)?",
+    "respuesta": 1,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": true
+  },
+  {
+    "id": "dom-017",
+    "pregunta": "¿Cuántas tarjetas amarillas recibió el subcampeón del Mundial 1974?",
+    "respuesta": null,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": false
+  },
+  {
+    "id": "dom-018",
+    "pregunta": "¿Cómo estaba el clima durante la final del Mundial femenino de 1999?",
+    "respuesta": null,
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": false
+  },
+  {
+    "id": "dom-019",
+    "pregunta": "¿Quién fue el árbitro más joven en dirigir un partido del Mundial 2006?",
+    "respuesta": null,
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": false
+  },
+  {
+    "id": "dom-020",
+    "pregunta": "¿En qué ciudad jugó Lionel Messi más partidos de Mundiales?",
+    "respuesta": null,
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": false
+  },
+  {
+    "id": "dom-021",
+    "pregunta": "¿Cuántos Mundiales jugó el autor del primer gol de la final del Mundial 1986?",
+    "respuesta": 1,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "dom-022",
+    "pregunta": "¿En qué Mundial hubo más partidos definidos por penales? Respondé con el año.",
+    "respuesta": 2022,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "dom-023",
+    "pregunta": "¿En qué etapa quedó eliminada la selección del ganador del Golden Glove (premio al mejor arquero) del Mundial 1994? Respondé con el nombre de la etapa en inglés (por ejemplo, group stage o final).",
+    "respuesta": "round of 16",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "dom-024",
+    "pregunta": "¿Cuándo nació el jugador más joven del plantel campeón del Mundial 2022?",
+    "respuesta": "2001-04-26",
+    "tipo": "fecha",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "dom-025",
+    "pregunta": "¿Cuántos años tenía el goleador del Mundial 1998 el día de su último gol en ese Mundial?",
+    "respuesta": 30,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "dom-026",
+    "pregunta": "¿En qué año se jugó el partido por el tercer puesto con más goles de la historia de los Mundiales?",
+    "respuesta": 1958,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "dom-027",
+    "pregunta": "¿Cuántos goles recibió en todo el torneo la selección que terminó cuarta en el Mundial 1978?",
+    "respuesta": 6,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "dom-028",
+    "pregunta": "¿Cuál o cuáles fueron los arqueros que metieron más goles en el primer tiempo en la historia de los Mundiales? Si no hay ninguno, respondé «ninguno».",
+    "respuesta": "ninguno",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "dom-029",
+    "pregunta": "¿Cuándo nació el jugador más joven del plantel campeón del Mundial 2026?",
+    "respuesta": null,
+    "tipo": "fecha",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": false
+  }
+]

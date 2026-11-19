@@ -122,3 +122,16 @@ Habíamos planeado una v4 del Bloque 1 que rediseñara `partidos` (devuelve 52�
 - **Agente v3: 20/30** en 203 s · **libro cerrado: 6/30** en 8,6 s.
 - 4 tareas del agente dieron distinto que en la máquina local (mun-004, 009, 027, 029; una pasó a acierto). Con temperatura 0 y semilla fija, el cambio de hardware alcanza para cambiar respuestas. Decisión: comparar versiones siempre en la misma máquina, y usar esta diferencia como primera idea del ruido (±1 en 30). La cota formal, con repeticiones, va en el Bloque 2.
 - **Bloque 1 cerrado.** Informe: `informe_final.md`, Apéndice A (A.8 con los números de la T4).
+
+## 2026-11-19 — Bloque 2: herramientas propias y conjunto de evaluación congelado
+
+**Herramientas** (`herramientas/propias.py`, diseño y motivos en `herramientas/DISENO.md`). Se eligen con `[herramientas] conjunto = "propias"` (`configs/bloque2_base.toml`); `config.toml` sigue en `"kit"` para que el Bloque 1 se reproduzca igual.
+- Nuevas: `plantel`, `premios`, `estadios`. Rediseñadas: `partidos` (filtros, orden por goles, conteos, `balance` del equipo, resumen de una línea con muchos partidos, detalle con goles con pocos) y `buscar_goles` (reemplaza a `goles`: goles uno por uno con minuto, período, tipo y posición del autor). Mejorada: `buscar_torneos` (siempre devuelve la `cobertura`). Iguales: `goleadores`, `buscar_jugador`, `calcular`, `terminar`. Total 10 (el kit tenía 7).
+- Partimos de las preguntas del grupo: cada herramienta existe porque al menos una pregunta la necesita. Descartamos `seleccion` y `enfrentamientos` como herramientas aparte (las cubre `partidos` con `equipo` y `rival`): pocas y que no se pisen (clase 12 §4.6).
+- `buscar_goles` desambigua sola con el torneo (dos "Stábile": Guillermo 1930 y Eliana 2019).
+- El loop ahora también valida `enum` (valores permitidos), así un valor inválido vuelve como error que enseña.
+- Tests: 19 de herramientas (`tests/test_propias.py`) y 3 del conjunto (`tests/test_tareas_propias.py`). Total 249.
+
+**Conjunto de evaluación** (`tareas/mundial_propias.json`, generado por `tareas/verificadores_propias.py`, que recalcula cada respuesta con SQL, sin modelo ni herramientas): **29 tareas** (8 fáciles, 12 medias, 9 difíciles; 6 imposibles). Las preguntas las escribió el grupo; el asistente propuso reformulaciones donde eran ambiguas o sin respuesta única y el grupo decidió (historial en `tareas/propias_borrador.md`).
+
+**CONGELADO** en este commit, antes de correr el agente sobre él. Cualquier cambio posterior va como entrada en este registro.

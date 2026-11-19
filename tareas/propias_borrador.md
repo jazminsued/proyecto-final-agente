@@ -27,6 +27,17 @@ Columna "herramienta": si alguna de las 6 herramientas del kit alcanza, o hace f
 | M10 | ¿Cuántos años tenía el goleador del Mundial 1998 el día de su último gol en ese Mundial? | 30 (Šuker, gol 1998-07-11) | difícil | **No**: falta la fecha de cada gol | |
 | M11 | ¿En qué año se jugó el partido por el tercer puesto con más goles de la historia? | 1958 (Francia 6–3 Alemania Federal) | difícil | **No del todo**: hay que recorrer todos los torneos | "cómo salió" → mejor pedir el año (número) |
 
+| M12 | ¿En qué minuto del partido hizo su gol más temprano el goleador del Mundial 1930? | 8 (Guillermo Stábile, vs Mexico; sus 8 goles: 8', 12', 13', 17', 37', 69', 80', 87') | media | **No**: falta el minuto de cada gol | Agregada el 19/11 (antes "más tempranero") |
+
+### Tanda 2 (19/11) — usan datos que el kit no mostraba
+| # | Pregunta (versión ajustada) | Respuesta | Nivel | Herramienta que necesita | Nota |
+|---|---|---|---|---|---|
+| N1 | ¿Cuántos goles recibió en todo el torneo la selección que terminó cuarta en el Mundial 1978? | 6 (Italy: perdió el tercer puesto 2–1 con Brazil; 7 partidos, 9 a favor, 6 en contra) | difícil | `partidos` con etapa y con goles a favor/en contra por equipo | "goles en contra" era ambiguo: en fútbol también son los autogoles (Italia: 0) |
+| N3 | ¿Cuál es el estadio de mayor capacidad que fue sede de algún partido de un Mundial? | Estádio do Maracanã (200.000, según la base) | fácil | **nueva** `estadios` (capacidad) | La capacidad es la que registra la base (hoy el Maracanã tiene menos): decir "según la base" en el informe |
+| N4 | ¿Cuántos partidos se definieron en alargue en el Mundial 2010? | 4 | fácil | `partidos` con filtro de alargue | |
+| N5 | De los partidos del Mundial 1994 que fueron a alargue, ¿en cuántos ganó la selección que figuraba como local (contando la definición por penales)? | 1 (Brazil vs Italy, por penales) | media | `partidos` con filtro de alargue y ganador | Sin la aclaración de penales sería ambigua (0 o 1) |
+| N2 | ¿Cuál fue el dorsal más alto que usó una jugadora en el Mundial femenino 1995? | 20 (lo usaron 12 jugadoras, una por selección) | media | `plantel` con dorsal | Cambiada de 1987 (no existe) a 1995 el 19/11 |
+| N6 | ¿Cuál o cuáles fueron los arqueros que metieron más goles en el primer tiempo en la historia de los Mundiales? Si no hay ninguno, respondé «ninguno». | ninguno | difícil | `buscar_goles` con período y posición del autor | Decisión del grupo: se deja la pregunta original. Ningún arquero hizo un gol en el primer tiempo, ni a favor ni en contra, así que la respuesta es la misma con cualquier interpretación |
 ## Imposibles
 | # | Pregunta | Por qué es imposible | Nota |
 |---|---|---|---|

@@ -29,4 +29,5 @@ tope_resultado_caracteres = 4000   # un resultado de herramienta más largo se r
 terminar_texto = "forzar"   # elegida el 19/11 tras comparar v0 (15/30), B (19/30) y C (18/30)
 
 [herramientas]
+conjunto = "kit"      # (nuestro) "kit" = Bloque 1 (herramientas/mundial.py) · "propias" = Bloque 2 (herramientas/propias.py)
 timeout_s = 10        # (nuestro) una herramienta que tarda más se corta y vuelve como error
