@@ -151,9 +151,36 @@ El mismo modelo, las mismas 30 preguntas, **sin herramientas**: contesta de memo
 - Lo que cuesta: ~3,4 veces más llamadas y ~50 veces más tokens.
 - En las imposibles el agente mejora poco (1 → 2 bien negadas, 3 → 2 inventadas): es la debilidad principal que atacamos en el Bloque 2.
 
-(Las cifras de la T4 se agregan en A.8.)
+En la T4 libro cerrado dio 6/30 (una media más); ver A.8.
 
-## A.8 Resultado final en la T4
-_(pendiente: corrida `trazas/final_v3_t4`, ver `COLAB_PASOS.md`)_
+## A.8 Resultado final en la T4 (Colab)
+
+Corridas `trazas/final_v3_t4` y `trazas/libro_cerrado_t4`, en Colab con una GPU T4, Ollama **0.40.10** (la del kit) y el mismo modelo que en la máquina local (digest `500a1f067a9f`). Las 60 trazas son válidas, sin reintentos ni tareas cortadas.
+
+| | Libro cerrado (T4) | **Agente v3 (T4)** |
+|---|---|---|
+| **Aciertos (de 30)** | 6 (20%) | **20 (67%)** |
+| Fáciles / medias / difíciles | 5 / 1 / 0 | 11 / 7 / 2 |
+| Imposibles bien negadas (de 4) | 1 | 2 |
+| Inventó en imposibles | 3 | 2 |
+| Llamadas al modelo | 30 | 100 |
+| Tokens (entrada + salida) | 2.945 | 138.238 |
+| **Tiempo total** | 8,6 s | **203 s** (≈ 6,8 s por tarea) |
+| Tiempo por acierto | 1,4 s | 10,2 s |
+
+**La T4 no da exactamente lo mismo que la máquina local.** Con el mismo modelo, la misma configuración, temperatura 0 y semilla fija, 4 de las 30 tareas del agente dieron otra respuesta:
+
+| Tarea | Local | T4 | Esperado |
+|---|---|---|---|
+| mun-004 | ✗ 54 | ✗ 56 | 52 |
+| mun-009 | ✗ 20 | **✓ 22** | 22 |
+| mun-027 | ✗ 18 | ✗ 12 | 15 |
+| mun-029 | ✗ 25 | ✗ 26 | 23 |
+
+A libro cerrado también cambiaron 4 de 30 (5 → 6 aciertos). La explicación más probable es la aritmética de punto flotante, que difiere entre la GPU de la T4 y la de la Mac (y entre versiones de Ollama, 0.40.10 vs 0.40.13): un cambio mínimo en las probabilidades alcanza para elegir otro token, y a partir de ahí la corrida toma otro camino. Las 4 tareas son de las que ya fallaban por recorte de resultados o por razonamiento; ninguna acertada en local falló en la T4. Consecuencia para el informe: **"temperatura 0" no garantiza el mismo resultado en otra máquina**, así que comparamos versiones siempre en la misma máquina y la diferencia local–T4 (±1 acierto en 30) nos da una primera idea del ruido.
+
+**El tiempo:** la T4 fue unas 6,7 veces más rápida que la máquina local (203 s contra 1.367 s para las 30 tareas).
+
+**Resultado del Bloque 1:** el agente acierta **20 de 30** en la T4, contra **6 de 30** del mismo modelo sin herramientas; cada acierto tiene su traza.
 
 Nota: las comparaciones entre versiones (A.5) se midieron en la máquina local (Ollama 0.40.13); la versión final y la línea de base se miden en la T4 (Ollama 0.40.10, la del kit) para los tiempos que reporta el informe.

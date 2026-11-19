@@ -115,3 +115,10 @@ Habíamos planeado una v4 del Bloque 1 que rediseñara `partidos` (devuelve 52�
 - **Libro cerrado** (local, `trazas/libro_cerrado_local`): 5/30, 0 medias y 0 difíciles, 3 de 4 imposibles inventadas. El agente suma +14 aciertos verificables a ~50 veces el costo en tokens.
 - Pendiente: correr v3 y libro cerrado en la T4 (`COLAB_PASOS.md`) y completar A.8 del informe.
 - El informe (`informe_final.md`, Apéndice A) tiene todo el Bloque 1: qué construimos, decisiones con motivo, arreglo explicado (mun-008), tarea negada (mun-012), historia de versiones, causas de las fallas restantes y libro cerrado.
+
+## 2026-11-19 — Corrida final del Bloque 1 en la T4 (Colab)
+
+- Corrida por el grupo en Colab (T4, Ollama 0.40.10, mismo digest del modelo). Trazas `trazas/final_v3_t4` y `trazas/libro_cerrado_t4`, todas válidas.
+- **Agente v3: 20/30** en 203 s · **libro cerrado: 6/30** en 8,6 s.
+- 4 tareas del agente dieron distinto que en la máquina local (mun-004, 009, 027, 029; una pasó a acierto). Con temperatura 0 y semilla fija, el cambio de hardware alcanza para cambiar respuestas. Decisión: comparar versiones siempre en la misma máquina, y usar esta diferencia como primera idea del ruido (±1 en 30). La cota formal, con repeticiones, va en el Bloque 2.
+- **Bloque 1 cerrado.** Informe: `informe_final.md`, Apéndice A (A.8 con los números de la T4).
