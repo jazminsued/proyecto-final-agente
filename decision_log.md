@@ -239,3 +239,21 @@ El grupo pidió probar la segunda etapa antes de descartarla, porque las imposib
 **`medir_bloque2.py`**: corre las 28 corridas oficiales en orden y se puede retomar si Colab se corta: base, verificador y planificador a t0 (temperatura 0) sobre propias y kit, más camino fijo y libro cerrado; después las 3 repeticiones (temperatura 0,5, semillas 1, 2, 3). Si existe `tareas/mundial_ciegas.json` (las preguntas nuevas), corre las 3 versiones a t0 sobre ellas. Escribe `resultados/b2_t4/resumen.md` con las métricas fijadas antes de medir. Probado de punta a punta con una pregunta.
 
 Decisión del grupo: las mediciones oficiales van en **una sola Colab (T4)**, no en la máquina local (serían ~12 h y los tiempos no cumplirían la regla del enunciado).
+
+## 2026-11-24 — Resultados oficiales del Bloque 2 (T4, Colab)
+
+Corrido por el grupo en Colab con `medir_bloque2.py`: 28 corridas, 826 trazas, todas válidas. Tabla por conjunto: `resultados/b2_t4/resumen.md`. Las cifras de abajo juntan las 59 preguntas (29 propias + 30 del kit: 10 imposibles, 16 difíciles, 49 posibles). t0 = temperatura 0; r1–r3 = temperatura 0,5, semillas 1–3.
+
+| | Aciertos t0 | Aciertos r1–r3 | Inventadas t0 | Inventadas r1–r3 | Difíciles t0 | Difíciles r1–r3 | Posibles r1–r3 | Tokens t0 | Tiempo t0 |
+|---|---|---|---|---|---|---|---|---|---|
+| Libro cerrado | 12 | — | 6 | — | 3 | — | — | 6.151 | 22 s |
+| Camino fijo | 28 | — | 1 | — | 5 | — | — | 171.370 | 277 s |
+| **Base** | 36 | 38, 36, 36 | 6 | 5, 6, 6 | 7 | 7, 7, 7 | 33, 32, 32 | 553.367 | 448 s |
+| **Verificador** | 40 | 37, 41, 38 | **1** | **1, 1, 1** | 7 | 5, 7, 5 | 28, 32, 29 | 644.621 | 656 s |
+| **Planificador** | 39 | 36, 42, 38 | 5 | 5, 5, 6 | 8 | 5, 10, 8 | 32, 38, 35 | 986.360 | 1.154 s |
+
+**Contra lo que fijamos antes de medir:**
+- **Verificador** — "baja las invenciones de 6 a 2 o menos (de 10), sin perder aciertos en las posibles": **la primera parte se cumple con claridad** (base 5–6, verificador 1 en las cuatro corridas: los rangos no se tocan). **La condición no se cumple:** en las posibles baja de 32–33 a 28–32 (≈ −2,7 en promedio). Afirmación **parcialmente refutada**: casi elimina las invenciones, a costa de rechazar algunas respuestas correctas.
+- **Planificador** — "sube los aciertos en las difíciles en al menos 3 (de 16), sin empeorar las fáciles": difíciles 7 (base, las 4 corridas) contra 8 / 5, 10, 8. Los rangos se superponen y el promedio sube 0,7. **Refutada.** Las fáciles no empeoran (16–17 → 17–19). Cuesta ≈ 1,6× tokens y ≈ 2,6× tiempo.
+- **Camino fijo:** 28 contra 36 del agente base: el loop se justifica en general. Pero en las preguntas **propias** el camino fijo saca 16 y el agente base 15 (en las del kit: 12 contra 21). Lectura: diseñamos las herramientas a partir de nuestras preguntas, y muchas pasaron a resolverse con una sola consulta. Es otra señal del sobreajuste que nos preocupaba; las 8 preguntas ciegas lo van a mostrar mejor.
+- **Ruido:** con temperatura 0,5 el agente base varía 36–38 aciertos; el planificador, 36–42. Diferencias de 1 o 2 aciertos en el total no son concluyentes.
