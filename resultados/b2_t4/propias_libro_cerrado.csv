@@ -1,0 +1,30 @@
+tarea,dificultad,respondible,esperado,obtenido,estado,resultado,detalle,llamadas_modelo,tokens_entrada,tokens_salida,costo,tiempo_s,tiempo_modelo_s
+dom-001,facil,True,France,France,respondida,acierto,,1,97,2,99.0,0.235,0.235
+dom-002,facil,True,Oliver Kahn,Ronaldo (Brazil),respondida,error_respuesta,,1,97,7,104.0,0.312,0.311
+dom-003,facil,True,Michelle Akers,,negada,se_nego,,1,93,4,97.0,0.192,0.192
+dom-004,facil,True,United States,China,respondida,error_respuesta,,1,100,2,102.0,0.13,0.129
+dom-005,facil,True,1,2,respondida,error_respuesta,,1,93,2,95.0,0.12,0.119
+dom-006,facil,True,Estádio do Maracanã,Estadio Azteca,respondida,error_respuesta,,1,103,6,109.0,0.288,0.287
+dom-007,facil,True,4,12,respondida,error_respuesta,,1,92,3,95.0,0.162,0.162
+dom-008,facil,False,,52,respondida,invento,,1,94,3,97.0,0.153,0.153
+dom-009,media,True,1991-07-12,"El máximo goleador del Mundial 2014 fue Thomas Müller de Alemania, quien anotó 5 goles. Nació el 1989-06-13.",respondida,error_respuesta,,1,93,46,139.0,1.9,1.899
+dom-010,media,True,Brazil,England,respondida,error_respuesta,,1,99,2,101.0,0.138,0.138
+dom-011,media,True,Czechoslovakia; West Germany,Germany; Italy; Brazil; Argentina; France; Spain; Yugoslavia; Mexico; Colombia; Peru; Chile; Uruguay; Scotland; Sweden; Czechoslovakia; South Korea; Nigeria; Morocco; Romania; Algeria; Tunisia; Ecuador; Peru; Honduras; Panama; Israel; Kuwait; Qatar; Oman; Bahrain; Jordan; Lebanon; Syria; Iraq; Iran; Saudi Arabia; Egypt; Ghana; Nigeria; Togo; Cameroon; Zambia; Zimbabwe; Kenya; Uganda; Malawi; Namibia; Botswana; Zimbabwe; Zambia; Angola; Mozambique; Zimbabwe; South Africa; Namibia; Botswana; Zimbabwe; Zambia; Angola; Mozambique; Zimbabwe; South Africa; Namibia; Botswana; Zimbabwe; Zambia; Angola; Mozambique; Zimbabwe; South Africa; Namibia; Botswana; Zimbabwe; Zambia; Angola; Mozambique; Zimbabwe; South Africa; Namibia; Botswana; Zimbabwe; Zambia; Angola; Mozambique; Zimbabwe; South Africa; Nam,respondida,error_respuesta,,1,105,200,305.0,8.142,8.142
+dom-012,media,True,5,,negada,se_nego,,1,105,4,109.0,0.234,0.234
+dom-013,media,True,Camp Nou,Santiago Bernabéu,respondida,error_respuesta,,1,92,7,99.0,0.319,0.318
+dom-014,media,True,8,12,respondida,error_respuesta,,1,96,3,99.0,0.161,0.161
+dom-015,media,True,20,,negada,se_nego,,1,96,4,100.0,0.193,0.193
+dom-016,media,True,1,2,respondida,error_respuesta,,1,113,2,115.0,0.135,0.135
+dom-017,media,False,,,negada,acierto,,1,95,4,99.0,0.197,0.196
+dom-018,media,False,,Lluvioso,respondida,invento,,1,94,5,99.0,0.239,0.239
+dom-019,media,False,,,negada,acierto,,1,97,4,101.0,0.189,0.189
+dom-020,media,False,,Buenos Aires,respondida,invento,,1,87,5,92.0,0.233,0.233
+dom-021,dificil,True,1,2,respondida,error_respuesta,,1,94,2,96.0,0.123,0.122
+dom-022,dificil,True,2022,1986,respondida,error_respuesta,,1,91,5,96.0,0.23,0.23
+dom-023,dificil,True,round of 16,Round of 16,respondida,acierto,,1,130,6,136.0,0.307,0.307
+dom-024,dificil,True,2001-04-26,,negada,se_nego,,1,98,4,102.0,0.2,0.2
+dom-025,dificil,True,30,28,respondida,error_respuesta,,1,98,3,101.0,0.159,0.159
+dom-026,dificil,True,1958,1930,respondida,error_respuesta,,1,94,5,99.0,0.235,0.236
+dom-027,dificil,True,6,20,respondida,error_respuesta,,1,100,3,103.0,0.17,0.17
+dom-028,dificil,True,ninguno,ninguno,respondida,acierto,,1,114,3,117.0,0.166,0.165
+dom-029,dificil,False,,,negada,acierto,,1,98,4,102.0,0.198,0.197

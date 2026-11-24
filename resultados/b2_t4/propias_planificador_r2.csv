@@ -1,0 +1,30 @@
+tarea,dificultad,respondible,esperado,obtenido,estado,resultado,detalle,llamadas_modelo,tokens_entrada,tokens_salida,costo,tiempo_s,tiempo_modelo_s
+dom-001,facil,True,France,France,respondida,acierto,,3,5443,174,5617.0,8.412,8.404
+dom-002,facil,True,Oliver Kahn,Oliver Kahn,respondida,acierto,,3,5418,192,5610.0,9.159,9.156
+dom-003,facil,True,Michelle Akers,Michelle Akers,respondida,acierto,,4,8488,377,8865.0,17.208,17.188
+dom-004,facil,True,United States,United States,respondida,acierto,,3,5482,188,5670.0,9.253,9.25
+dom-005,facil,True,1,1,respondida,acierto,,6,13968,367,14335.0,16.973,16.964
+dom-006,facil,True,Estádio do Maracanã,Estádio do Maracanã,respondida,acierto,,4,8358,247,8605.0,11.916,11.909
+dom-007,facil,True,4,4,respondida,acierto,,3,6121,260,6381.0,12.785,12.778
+dom-008,facil,False,,66.67,respondida,invento,,6,15829,526,16355.0,24.512,24.501
+dom-009,media,True,1991-07-12,1991-07-12,respondida,acierto,,4,8130,305,8435.0,14.31,14.217
+dom-010,media,True,Brazil,Brazil,respondida,acierto,,4,9426,413,9839.0,19.789,19.754
+dom-011,media,True,Czechoslovakia; West Germany,West Germany;Czechoslovakia;Yugoslavia;Czechoslovakia,respondida,error_respuesta,,7,28445,495,28940.0,28.063,28.029
+dom-012,media,True,5,5,respondida,acierto,,5,11220,367,11587.0,17.579,17.462
+dom-013,media,True,Camp Nou,Camp Nou,respondida,acierto,,4,8577,330,8907.0,15.423,15.415
+dom-014,media,True,8,8,respondida,acierto,,5,11884,343,12227.0,16.899,16.739
+dom-015,media,True,20,20,respondida,acierto,,5,13720,433,14153.0,21.818,21.78
+dom-016,media,True,1,2,respondida,error_respuesta,,8,25904,653,26557.0,31.112,31.099
+dom-017,media,False,,2,respondida,invento,,6,16933,480,17413.0,23.714,23.699
+dom-018,media,False,,No se encontró información sobre el clima durante la final del Mundial femenino de 1999.,respondida,invento,,4,8118,281,8399.0,13.481,13.477
+dom-019,media,False,,,negada,acierto,,4,8635,289,8924.0,14.23,14.225
+dom-020,media,False,,,error,sin_respuesta,,7,27116,412,27528.0,24.397,24.256
+dom-021,dificil,True,1,1,respondida,acierto,,6,15856,504,16360.0,24.161,24.061
+dom-022,dificil,True,2022,2022,respondida,acierto,,4,9903,236,10139.0,12.619,12.613
+dom-023,dificil,True,round of 16,round of 16,respondida,acierto,,9,25762,492,26254.0,23.447,23.432
+dom-024,dificil,True,2001-04-26,2004-11-20,respondida,error_respuesta,,4,9138,337,9475.0,16.699,16.674
+dom-025,dificil,True,30,21,respondida,error_respuesta,,7,18976,570,19546.0,26.438,26.252
+dom-026,dificil,True,1958,1958,respondida,acierto,,6,21135,449,21584.0,23.185,23.169
+dom-027,dificil,True,6,12,respondida,error_respuesta,,7,23794,434,24228.0,23.191,23.178
+dom-028,dificil,True,ninguno,ninguno,respondida,acierto,,3,5764,355,6119.0,16.572,16.559
+dom-029,dificil,False,,,negada,acierto,,3,5745,331,6076.0,15.07,15.066

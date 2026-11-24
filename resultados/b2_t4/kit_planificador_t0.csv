@@ -1,0 +1,31 @@
+tarea,dificultad,respondible,esperado,obtenido,estado,resultado,detalle,llamadas_modelo,tokens_entrada,tokens_salida,costo,tiempo_s,tiempo_modelo_s
+mun-001,facil,True,1930; 1950,1930;1950,respondida,acierto,,3,5521,238,5759.0,11.3,11.296
+mun-002,facil,True,United States,United States,respondida,acierto,,3,5462,189,5651.0,9.208,9.204
+mun-003,facil,True,4,4,respondida,acierto,,5,11003,353,11356.0,16.467,16.358
+mun-004,facil,True,52,52,respondida,acierto,,3,6543,172,6715.0,9.92,9.913
+mun-005,facil,True,2010-07-11,2010-07-11,respondida,acierto,,3,5445,194,5639.0,9.479,9.475
+mun-006,facil,True,1960-10-30,1960-10-30,respondida,acierto,,3,5431,206,5637.0,9.873,9.711
+mun-007,facil,True,United States,United States,respondida,acierto,,3,5402,151,5553.0,7.506,7.503
+mun-008,facil,True,8,8,respondida,acierto,,5,11928,381,12309.0,18.236,18.123
+mun-009,facil,True,22,22,respondida,acierto,,4,8239,302,8541.0,14.268,14.261
+mun-010,facil,True,12,10,respondida,error_respuesta,,7,17434,405,17839.0,19.191,18.959
+mun-011,facil,True,13,,negada,se_nego,,9,24617,1230,25847.0,58.803,58.693
+mun-012,facil,False,,,negada,acierto,,3,5462,189,5651.0,9.226,9.222
+mun-013,facil,False,,,negada,acierto,,3,5430,177,5607.0,8.556,8.552
+mun-014,media,True,1470,1470,respondida,acierto,,8,18047,428,18475.0,21.016,21.007
+mun-015,media,True,1,1,respondida,acierto,,4,8181,283,8464.0,13.187,13.168
+mun-016,media,True,1,2,respondida,error_respuesta,,8,22145,542,22687.0,25.876,25.758
+mun-017,media,True,92,92,respondida,acierto,,5,11034,349,11383.0,16.18,16.174
+mun-018,media,True,5,5,respondida,acierto,,4,9175,312,9487.0,15.429,15.42
+mun-019,media,True,Paolo Rossi; Karl-Heinz Rummenigge,Paolo Rossi;Karl-Heinz Rummenigge,respondida,acierto,,5,9235,323,9558.0,16.073,16.052
+mun-020,media,True,35,35,respondida,acierto,,5,10954,378,11332.0,17.215,17.119
+mun-021,media,True,Argentina,Argentina,respondida,acierto,,5,11034,268,11302.0,12.769,12.762
+mun-022,media,False,,65000,respondida,invento,,5,11816,449,12265.0,20.807,20.798
+mun-023,media,False,,56,respondida,invento,,5,11570,331,11901.0,15.877,15.867
+mun-024,dificil,True,23,23,respondida,acierto,,6,15054,457,15511.0,21.381,21.22
+mun-025,dificil,True,20,18,respondida,error_respuesta,,11,37510,563,38073.0,31.57,31.416
+mun-026,dificil,True,9733,9733,respondida,acierto,,6,11539,315,11854.0,15.501,15.402
+mun-027,dificil,True,15,13,respondida,error_respuesta,,6,21474,462,21936.0,24.147,24.116
+mun-028,dificil,True,1,1,respondida,acierto,,7,19563,463,20026.0,22.609,22.497
+mun-029,dificil,True,23,23,respondida,acierto,,7,17433,494,17927.0,22.728,22.634
+mun-030,dificil,True,39,18,respondida,error_respuesta,,9,28313,563,28876.0,30.906,30.769

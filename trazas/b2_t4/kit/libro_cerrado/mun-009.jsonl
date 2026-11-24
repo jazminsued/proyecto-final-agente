@@ -1,0 +1,3 @@
+{"evento": "corrida_inicio", "ts": "2026-11-24T18:15:01.869+00:00", "corrida": "libro_cerrado", "tarea": "mun-009", "modelo": "qwen3:8b", "config": {"num_ctx": 8192, "temperatura": 0, "semilla": 1337, "think": false, "num_predict": 200, "linea_de_base": "libro_cerrado"}}
+{"evento": "llamada_modelo", "ts": "2026-11-24T18:15:02.026+00:00", "corrida": "libro_cerrado", "tarea": "mun-009", "paso": 1, "modelo": "qwen3:8b", "num_ctx": 8192, "tokens_entrada": 98, "tokens_salida": 3, "duracion_ms": 158}
+{"evento": "corrida_fin", "ts": "2026-11-24T18:15:02.027+00:00", "corrida": "libro_cerrado", "tarea": "mun-009", "estado": "respondida", "respuesta": "22", "pasos": 1}

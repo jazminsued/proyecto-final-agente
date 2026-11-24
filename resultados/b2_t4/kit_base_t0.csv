@@ -1,0 +1,31 @@
+tarea,dificultad,respondible,esperado,obtenido,estado,resultado,detalle,llamadas_modelo,tokens_entrada,tokens_salida,costo,tiempo_s,tiempo_modelo_s
+mun-001,facil,True,1930; 1950,1930;1950,respondida,acierto,,3,6569,111,6680.0,7.611,7.607
+mun-002,facil,True,United States,United States,respondida,acierto,,3,4950,80,5030.0,4.506,4.502
+mun-003,facil,True,4,5,respondida,error_respuesta,,5,12360,201,12561.0,9.638,9.523
+mun-004,facil,True,52,52,respondida,acierto,,3,4783,101,4884.0,4.676,4.669
+mun-005,facil,True,2010-07-11,2010-07-11,respondida,acierto,,2,4436,93,4529.0,4.168,4.165
+mun-006,facil,True,1960-10-30,1960-10-30,respondida,acierto,,3,4863,109,4972.0,5.265,5.107
+mun-007,facil,True,United States,United States,respondida,acierto,,3,4948,100,5048.0,5.009,5.005
+mun-008,facil,True,8,8,respondida,acierto,,2,4380,78,4458.0,3.482,3.464
+mun-009,facil,True,22,22,respondida,acierto,,3,6833,122,6955.0,5.319,5.314
+mun-010,facil,True,12,,tope_pasos,sin_respuesta,,14,38145,395,38540.0,17.938,17.713
+mun-011,facil,True,13,0,respondida,error_respuesta,,3,5476,227,5703.0,10.747,10.634
+mun-012,facil,False,,,negada,acierto,,2,4426,76,4502.0,3.656,3.654
+mun-013,facil,False,,,negada,acierto,,2,4422,77,4499.0,3.302,3.296
+mun-014,media,True,1470,1470,respondida,acierto,,4,9853,130,9983.0,8.127,8.123
+mun-015,media,True,1,1,respondida,acierto,,2,4489,76,4565.0,3.618,3.599
+mun-016,media,True,1,1,respondida,acierto,,3,9069,146,9215.0,7.994,7.962
+mun-017,media,True,92,92,respondida,acierto,,4,9770,116,9886.0,7.443,7.439
+mun-018,media,True,5,5,respondida,acierto,,3,6704,96,6800.0,10.261,10.252
+mun-019,media,True,Paolo Rossi; Karl-Heinz Rummenigge,Paolo Rossi;Karl-Heinz Rummenigge,respondida,acierto,,3,4944,141,5085.0,6.821,6.792
+mun-020,media,True,35,35,respondida,acierto,,5,10033,199,10232.0,9.607,9.511
+mun-021,media,True,Argentina,Argentina,respondida,acierto,,2,5260,71,5331.0,4.334,4.33
+mun-022,media,False,,91600,respondida,invento,,4,9731,168,9899.0,7.796,7.786
+mun-023,media,False,,,negada,acierto,,2,4742,94,4836.0,4.442,4.436
+mun-024,dificil,True,23,23,respondida,acierto,,6,12962,228,13190.0,11.069,10.969
+mun-025,dificil,True,20,18,respondida,error_respuesta,,5,12802,176,12978.0,8.444,8.395
+mun-026,dificil,True,9733,9733,respondida,acierto,,4,7621,160,7781.0,7.71,7.613
+mun-027,dificil,True,15,6,respondida,error_respuesta,,2,4875,109,4984.0,5.327,5.321
+mun-028,dificil,True,1,5,respondida,error_respuesta,,10,32573,476,33049.0,22.159,22.121
+mun-029,dificil,True,23,22,respondida,error_respuesta,,6,12893,236,13129.0,11.856,11.759
+mun-030,dificil,True,39,18,respondida,error_respuesta,,8,21637,357,21994.0,16.169,16.046

@@ -1,0 +1,30 @@
+tarea,dificultad,respondible,esperado,obtenido,estado,resultado,detalle,llamadas_modelo,tokens_entrada,tokens_salida,costo,tiempo_s,tiempo_modelo_s
+dom-001,facil,True,France,France,respondida,acierto,,3,4811,129,4940.0,6.025,6.02
+dom-002,facil,True,Oliver Kahn,Oliver Kahn,respondida,acierto,,3,4757,133,4890.0,6.344,6.341
+dom-003,facil,True,Michelle Akers,Michelle Akers,respondida,acierto,,3,4696,140,4836.0,6.531,6.513
+dom-004,facil,True,United States,United States,respondida,acierto,,3,4825,148,4973.0,7.107,7.1
+dom-005,facil,True,1,1,respondida,acierto,,5,8015,178,8193.0,26.804,26.797
+dom-006,facil,True,Estádio do Maracanã,Estádio do Maracanã,respondida,acierto,,4,7295,175,7470.0,8.503,8.492
+dom-007,facil,True,4,,negada,se_nego,,11,30088,505,30593.0,25.085,25.069
+dom-008,facil,False,,,negada,acierto,,4,9969,195,10164.0,8.76,8.75
+dom-009,media,True,1991-07-12,1991-07-12,respondida,acierto,,5,8049,218,8267.0,10.341,10.241
+dom-010,media,True,Brazil,Brazil,respondida,acierto,,4,7721,135,7856.0,8.172,8.152
+dom-011,media,True,Czechoslovakia; West Germany,Czechoslovakia;West Germany;Yugoslavia,respondida,error_respuesta,,5,13371,518,13889.0,28.164,28.145
+dom-012,media,True,5,,negada,se_nego,,3,7396,112,7508.0,5.77,5.766
+dom-013,media,True,Camp Nou,Camp Nou,respondida,acierto,,5,9768,193,9961.0,9.405,9.394
+dom-014,media,True,8,12,respondida,error_respuesta,,4,5416,179,5595.0,9.001,8.994
+dom-015,media,True,20,20,respondida,acierto,,7,13794,277,14071.0,13.843,13.821
+dom-016,media,True,1,2,respondida,error_respuesta,,3,6092,170,6262.0,9.463,9.457
+dom-017,media,False,,,negada,acierto,,5,10757,261,11018.0,12.906,12.897
+dom-018,media,False,,,negada,acierto,,3,6823,129,6952.0,5.52,5.514
+dom-019,media,False,,,negada,acierto,,8,18418,355,18773.0,16.462,16.362
+dom-020,media,False,,Montevideo,respondida,invento,,3,6647,151,6798.0,9.082,9.076
+dom-021,dificil,True,1,,negada,se_nego,,7,15034,308,15342.0,14.962,14.867
+dom-022,dificil,True,2022,,negada,se_nego,,4,7855,258,8113.0,12.341,12.337
+dom-023,dificil,True,round of 16,round of 16,respondida,acierto,,9,20086,391,20477.0,18.854,18.838
+dom-024,dificil,True,2001-04-26,2004-11-20,respondida,error_respuesta,,3,6442,184,6626.0,10.591,10.557
+dom-025,dificil,True,30,34,respondida,error_respuesta,,6,10651,301,10952.0,14.435,14.323
+dom-026,dificil,True,1958,1958,respondida,acierto,,4,7991,203,8194.0,10.299,10.292
+dom-027,dificil,True,6,,negada,se_nego,,12,40637,504,41141.0,24.749,24.721
+dom-028,dificil,True,ninguno,,negada,se_nego,,4,9638,196,9834.0,9.349,9.343
+dom-029,dificil,False,,,negada,acierto,,2,4554,70,4624.0,3.213,3.21

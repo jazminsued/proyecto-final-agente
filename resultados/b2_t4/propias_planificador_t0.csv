@@ -1,0 +1,30 @@
+tarea,dificultad,respondible,esperado,obtenido,estado,resultado,detalle,llamadas_modelo,tokens_entrada,tokens_salida,costo,tiempo_s,tiempo_modelo_s
+dom-001,facil,True,France,France,respondida,acierto,,3,5455,190,5645.0,9.177,9.173
+dom-002,facil,True,Oliver Kahn,Oliver Kahn,respondida,acierto,,4,7879,206,8085.0,9.794,9.791
+dom-003,facil,True,Michelle Akers,Michelle Akers,respondida,acierto,,4,8434,360,8794.0,16.495,16.467
+dom-004,facil,True,United States,United States,respondida,acierto,,3,5510,202,5712.0,9.731,9.729
+dom-005,facil,True,1,1,respondida,acierto,,8,20594,448,21042.0,21.084,21.072
+dom-006,facil,True,Estádio do Maracanã,Estádio do Maracanã,respondida,acierto,,4,8316,232,8548.0,11.45,11.441
+dom-007,facil,True,4,4,respondida,acierto,,4,11860,386,12246.0,19.746,19.733
+dom-008,facil,False,,68,respondida,invento,,6,15246,403,15649.0,19.471,19.46
+dom-009,media,True,1991-07-12,1991-07-12,respondida,acierto,,4,8249,291,8540.0,13.676,13.508
+dom-010,media,True,Brazil,Brazil,respondida,acierto,,5,13101,429,13530.0,20.692,20.577
+dom-011,media,True,Czechoslovakia; West Germany,West Germany;Argentina,respondida,error_respuesta,,6,18361,604,18965.0,29.513,29.478
+dom-012,media,True,5,9,respondida,error_respuesta,,5,11103,408,11511.0,19.025,18.891
+dom-013,media,True,Camp Nou,Camp Nou,respondida,acierto,,4,8415,274,8689.0,12.995,12.986
+dom-014,media,True,8,8,respondida,acierto,,4,9106,347,9453.0,16.76,16.644
+dom-015,media,True,20,20,respondida,acierto,,5,12103,408,12511.0,19.69,19.668
+dom-016,media,True,1,4,respondida,error_respuesta,,9,39123,719,39842.0,36.752,36.725
+dom-017,media,False,,0,respondida,invento,,10,38388,668,39056.0,33.279,33.252
+dom-018,media,False,,Soleado,respondida,invento,,5,10940,360,11300.0,17.018,17.013
+dom-019,media,False,,,negada,acierto,,4,8644,292,8936.0,14.062,14.054
+dom-020,media,False,,,error,sin_respuesta,,10,37985,597,38582.0,33.07,32.853
+dom-021,dificil,True,1,1,respondida,acierto,,11,38967,536,39503.0,28.213,28.087
+dom-022,dificil,True,2022,,tope_pasos,sin_respuesta,,14,74051,614,74665.0,33.112,33.058
+dom-023,dificil,True,round of 16,ronda final,respondida,error_respuesta,,10,32887,510,33397.0,26.322,26.146
+dom-024,dificil,True,2001-04-26,2004-11-20,respondida,error_respuesta,,4,9303,397,9700.0,19.574,19.536
+dom-025,dificil,True,30,30,respondida,acierto,,6,17008,544,17552.0,25.409,25.311
+dom-026,dificil,True,1958,,tope_pasos,sin_respuesta,,14,64739,620,65359.0,31.706,31.667
+dom-027,dificil,True,6,10,respondida,error_respuesta,,7,17962,514,18476.0,26.586,26.574
+dom-028,dificil,True,ninguno,ninguno,respondida,acierto,,4,11349,319,11668.0,16.42,16.413
+dom-029,dificil,False,,,negada,acierto,,3,5847,396,6243.0,17.945,17.941

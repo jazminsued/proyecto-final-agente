@@ -1,0 +1,3 @@
+{"evento": "corrida_inicio", "ts": "2026-11-24T17:53:29.373+00:00", "corrida": "libro_cerrado", "tarea": "dom-009", "modelo": "qwen3:8b", "config": {"num_ctx": 8192, "temperatura": 0, "semilla": 1337, "think": false, "num_predict": 200, "linea_de_base": "libro_cerrado"}}
+{"evento": "llamada_modelo", "ts": "2026-11-24T17:53:31.272+00:00", "corrida": "libro_cerrado", "tarea": "dom-009", "paso": 1, "modelo": "qwen3:8b", "num_ctx": 8192, "tokens_entrada": 93, "tokens_salida": 46, "duracion_ms": 1899}
+{"evento": "corrida_fin", "ts": "2026-11-24T17:53:31.273+00:00", "corrida": "libro_cerrado", "tarea": "dom-009", "estado": "respondida", "respuesta": "El máximo goleador del Mundial 2014 fue Thomas Müller de Alemania, quien anotó 5 goles. Nació el 1989-06-13.", "pasos": 1}
