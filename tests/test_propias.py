@@ -107,3 +107,10 @@ def test_errores_que_ensenan(h, llamada):
 def test_fichas_sin_ids_reales_de_ejemplo():
     assert "P-14758" not in json.dumps(FICHAS)
     assert [f["function"]["name"] for f in FICHAS][-1] == "terminar"
+
+
+def test_premios_y_plantel_aclaran_mejor_joven_vs_mas_joven():
+    # En b2_base_propias (dom-010, dom-024) el modelo pidió premios(mejor_joven) para "el más joven".
+    descripciones = {f["function"]["name"]: f["function"]["description"] for f in FICHAS}
+    assert "NO el jugador de menor edad" in descripciones["premios"] and "plantel" in descripciones["premios"]
+    assert "más joven" in descripciones["plantel"]

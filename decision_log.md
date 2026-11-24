@@ -142,3 +142,36 @@ Habíamos planeado una v4 del Bloque 1 que rediseñara `partidos` (devuelve 52�
 - Las herramientas nuevas arreglan 6 tareas del kit y empeoran 4 (+3 netos), a casi el doble de tokens (271.586 vs 149.679).
 - Fallas con las propias: inventa en imposibles (4, una de ellas se negó pero escribió la negación como texto), confunde "más joven" con el premio "mejor joven" (2), se equivoca de camino (4), lee mal un resultado correcto (2).
 - Propuesta para las dos decisiones: **verificador de la respuesta** (ataca las invenciones) y **planificación** (ataca los caminos equivocados). Pendiente de decisión del grupo.
+
+## 2026-11-24 — Cómo medimos el ruido (cota de ruido del Bloque 2)
+
+- Problema: con temperatura 0 el modelo es determinista en una misma máquina, así que repetir una corrida da idéntico y no muestra variación. Pero el ruido existe: cambiar unas palabras de una herramienta rompió una tarea no relacionada (v3, mun-029), la T4 y la máquina local difieren en 4 de 30, y con las herramientas nuevas se arreglaron 6 tareas del kit y se rompieron 3.
+- Opciones: (A) repetir cada versión con temperatura > 0 y distintas semillas; (B) comparar pregunta por pregunta y estimar un intervalo con bootstrap, sin correr más.
+- **Decisión del grupo: A.** Motivo (del grupo): "algunas se arreglaron y otras se rompieron en igual medida, por lo que no podemos asegurar que la mejora no sea aleatoria".
+- Cómo: cada versión (base, verificador, planificación) se corre **3 veces con temperatura 0,5 y semillas 1, 2 y 3**, sobre las preguntas propias y las del kit; se reporta el promedio y el rango. La corrida a **temperatura 0** se mantiene como resultado de referencia de cada versión. Cambiar la temperatura se declara en el informe (el enunciado lo permite si se declara y se mide).
+- Si alcanza el tiempo, se agrega B con los mismos datos.
+
+## 2026-11-24 — Qué tiene que mover cada decisión (definido ANTES de medir)
+
+Lo fijamos antes de ver ningún resultado de las decisiones, para no elegir después el número que "salió lindo".
+
+| Decisión | Para qué existe | Métrica principal | Sobre qué tareas | Condición |
+|---|---|---|---|---|
+| **Verificador** | Que no invente | **Invenciones en las imposibles** (base local: 4 de 6 propias, 2 de 4 del kit) | Las 10 imposibles (6 propias + 4 del kit) | Sin perder aciertos en las posibles |
+| **Planificación** | Que no se equivoque de camino | **Aciertos en las difíciles** (base local: 5 de 9 propias, 3 de 7 del kit) | Las 16 difíciles (9 propias + 7 del kit) | Sin empeorar las fáciles |
+
+Además se reportan siempre: aciertos totales, tokens y tiempo.
+
+**Afirmaciones tentativas (refutables):**
+- Verificador: "baja las invenciones en las imposibles de 6 a 2 o menos (de 10), sin perder aciertos en las posibles".
+- Planificación: "sube los aciertos en las difíciles en al menos 3 (de 16), sin empeorar las fáciles".
+
+Se consideran mejoras solo si el rango de las 3 repeticiones (temperatura 0,5) no se superpone con el de la base. Si se superponen, lo informamos como resultado no concluyente y analizamos pregunta por pregunta qué arregló y qué rompió cada decisión.
+
+## 2026-11-24 — Paso 0: "más joven" vs premio "mejor joven" (arreglo de herramientas, no decisión de agente)
+
+- Falla vista en `b2_base_propias`: para "el más joven" (dom-010, dom-024) el modelo pidió `premios(mejor_joven)` en vez de `plantel`.
+- Cambio 1 (descripciones): `premios` aclara que `mejor_joven` es un premio y NO el de menor edad, y remite a `plantel`; `plantel` dice que es la herramienta para el más joven. Prueba: en las dos tareas el modelo pasó a pedir `plantel` ✓, pero las dos siguieron mal.
+- Cambio 2 (salida de `plantel`): dom-010 recibía la lista bien ordenada (Edu, Brazil, primero) y respondía "North Korea" (el tercero). Ahora `plantel` devuelve al primero nombrado (`el_mas_joven` o `el_de_dorsal_mas_alto`) y la **edad al empezar el Mundial**, para no tener que comparar fechas ("impedir en vez de advertir", clase 12 §4.3). Prueba: dom-010 → Brazil ✓.
+- dom-024 sigue mal por otra causa: pide `plantel(2022)` **sin filtrar por Argentina** (encuentra a Moukoko, de Alemania). Es un error de camino: lo dejamos para la planificación.
+- **Aviso honesto:** estos dos arreglos se motivaron en fallas del conjunto de evaluación propio (que está congelado: no se tocaron las preguntas). Por eso el agente base se vuelve a medir completo con estas herramientas antes de comparar las decisiones, y lo declaramos en el informe.

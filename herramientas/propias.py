@@ -279,11 +279,23 @@ def plantel(torneo: int, seleccion: str | None = None, posicion: str | None = No
         filas = sorted(filas, key=lambda f: -int(f["shirt_number"] or 0))
     else:
         return _error("ordenar_por tiene que ser «edad» (del más joven al mayor) o «dorsal» (del más alto al más bajo).")
-    return {"torneo": int(torneo), "total": len(filas), "orden": ordenar_por,
-            "jugadores": [{"jugador": _nombre_jugador(f["given_name"], f["family_name"]), "id": f["player_id"],
-                           "seleccion": f["team_name"], "nacimiento": _dato(f["birth_date"]),
-                           "posicion": f["position_name"], "dorsal": int(f["shirt_number"] or 0)}
-                          for f in filas[: max(1, int(n))]]}
+    inicio = _sql("SELECT start_date FROM tournaments WHERE tournament_id = ?", id_torneo)[0]["start_date"]
+
+    def edad(nacimiento):
+        if not nacimiento:
+            return None
+        n_, i_ = nacimiento.split("-"), inicio.split("-")
+        return int(i_[0]) - int(n_[0]) - ((int(i_[1]), int(i_[2])) < (int(n_[1]), int(n_[2])))
+
+    jugadores = [{"jugador": _nombre_jugador(f["given_name"], f["family_name"]), "id": f["player_id"],
+                  "seleccion": f["team_name"], "nacimiento": _dato(f["birth_date"]),
+                  "edad_al_empezar_el_mundial": edad(_dato(f["birth_date"])),
+                  "posicion": f["position_name"], "dorsal": int(f["shirt_number"] or 0)}
+                 for f in filas[: max(1, int(n))]]
+    # Impedir en vez de advertir (clase 12 §4.3): el primero queda nombrado, no hay que comparar fechas.
+    destacado = "el_mas_joven" if ordenar_por == "edad" else "el_de_dorsal_mas_alto"
+    return {"torneo": int(torneo), "seleccion": seleccion or "todas", "total": len(filas),
+            destacado: jugadores[0], "orden": ordenar_por, "jugadores": jugadores}
 
 
 # --- premios (nueva) ----------------------------------------------------------------------------
@@ -378,7 +390,8 @@ FICHAS_POR_NOMBRE = {
     "plantel": _ficha(
         "plantel",
         "Jugadores convocados a un Mundial (todos, o los de una selección), con fecha de nacimiento, posición "
-        "y dorsal. Ordena del más joven al mayor (`edad`) o del dorsal más alto al más bajo (`dorsal`).",
+        "y dorsal. Ordena del más joven al mayor (`edad`) o del dorsal más alto al más bajo (`dorsal`). Es la "
+        "herramienta para preguntas sobre el jugador más joven de un Mundial o de una selección.",
         {"torneo": {"type": "integer", "description": "Año del Mundial"},
          "seleccion": {"type": "string", "description": "En inglés. Sin esto, todas las selecciones"},
          "posicion": {"type": "string", "enum": list(POSICIONES)},
@@ -388,7 +401,9 @@ FICHAS_POR_NOMBRE = {
     "premios": _ficha(
         "premios",
         "Premios individuales de un Mundial: mejor jugador (Golden Ball), goleador (Golden Boot), mejor arquero "
-        "(Golden Glove), mejor joven, y los segundos y terceros puestos.",
+        "(Golden Glove), mejor joven (Best Young Player), y los segundos y terceros puestos. Ojo: `mejor_joven` "
+        "es un premio a un buen jugador joven, NO el jugador de menor edad; para saber quién era el más joven "
+        "o el mayor, usá `plantel`.",
         {"torneo": {"type": "integer", "description": "Año del Mundial"},
          "premio": {"type": "string", "enum": list(PREMIOS), "description": "Sin esto, todos los premios"}},
         ("torneo",)),
