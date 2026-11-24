@@ -7,3 +7,4 @@ datos/worldcup.parcial
 resultados/*.png
 trazas/*.toml
 .DS_Store
+configs/generadas/

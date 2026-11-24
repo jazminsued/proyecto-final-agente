@@ -630,7 +630,8 @@ def entorno_del_servidor(modelo: str) -> dict:
         return {"ollama_version": None, "modelo_digest": None}
 
 
-def main() -> int:
+def main(bucle_a_usar=None) -> int:
+    """`bucle_a_usar` permite correr otro loop con la misma CLI y las mismas trazas (camino_fijo.py)."""
     parser = argparse.ArgumentParser(description="Responde una pregunta sobre los Mundiales con herramientas.")
     parser.add_argument("-p", "--pregunta", required=True)
     parser.add_argument("--tarea", help="id de la tarea, para la traza")
@@ -643,7 +644,7 @@ def main() -> int:
     modelo = config["modelo"]["nombre"]
     registro.evento("corrida_inicio", modelo=modelo, config=config | entorno_del_servidor(modelo))
     try:
-        estado, respuesta, pasos = bucle(argumentos.pregunta, config, registro)
+        estado, respuesta, pasos = (bucle_a_usar or bucle)(argumentos.pregunta, config, registro)
     except NotImplementedError as error:
         registro.evento("corrida_fin", estado="error", respuesta=None, pasos=0, motivo=str(error))
         print(error, file=sys.stderr)

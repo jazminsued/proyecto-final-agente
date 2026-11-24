@@ -231,3 +231,11 @@ El grupo pidió probar la segunda etapa antes de descartarla, porque las imposib
 - Decisión del grupo, después de la prueba anterior: el juez suma una imposible bien negada (5/6 vs 4/6) sin romper posibles en la muestra, a +33% de llamadas. Las imposibles son la prioridad.
 - **"Verificador" (decisión 1) = control por texto + juez.** `configs/b2_verificador.toml` pasa a tener las dos etapas; la versión solo texto queda como `configs/b2_verificador_solo_texto.toml`, como referencia.
 - En el informe se cuenta como un verificador de dos etapas, con su límite: el juez es el mismo modelo y se equivoca en lo mismo (Montevideo, 74000).
+
+## 2026-11-24 — Línea de base "camino fijo" y script de mediciones oficiales
+
+**Camino fijo** (`camino_fijo.py`): sin loop. El modelo elige UNA herramienta, el programa la ejecuta y el modelo responde con salida restringida (la misma llamada forzada de la opción B). Mismas herramientas, mismo mensaje de sistema, misma validación y mismas trazas que el agente: la única diferencia es el loop. Es el escalón 3 de la clase 12 (§6.3). Prueba: dom-001 (fácil) → France ✓; dom-027 (difícil, dos pasos encadenados) → se negó. 4 tests nuevos (282 en total).
+
+**`medir_bloque2.py`**: corre las 28 corridas oficiales en orden y se puede retomar si Colab se corta: base, verificador y planificador a t0 (temperatura 0) sobre propias y kit, más camino fijo y libro cerrado; después las 3 repeticiones (temperatura 0,5, semillas 1, 2, 3). Si existe `tareas/mundial_ciegas.json` (las preguntas nuevas), corre las 3 versiones a t0 sobre ellas. Escribe `resultados/b2_t4/resumen.md` con las métricas fijadas antes de medir. Probado de punta a punta con una pregunta.
+
+Decisión del grupo: las mediciones oficiales van en **una sola Colab (T4)**, no en la máquina local (serían ~12 h y los tiempos no cumplirían la regla del enunciado).
