@@ -329,6 +329,50 @@ def mensaje_de_rechazo(faltan: list[str]) -> str:
             "cuenta, hacela con `calcular`. Si está en un resultado, copialo tal cual aparece.")
 
 
+# =================================================================================================
+# 5d · DECISIÓN 2 del Bloque 2: el PLANIFICADOR (config [decisiones] planificador = true).
+#      Plan-and-execute, en versión liviana: antes del loop, una llamada SIN herramientas y con la
+#      salida restringida a {pasos, dato_que_responde} le pide al modelo un plan. El plan queda en la
+#      conversación y el loop sigue como siempre, con el plan a la vista. Ataca los "caminos
+#      equivocados" (tomar a Holanda por el cuarto de 1978, a Zidane por el goleador de 1998).
+# =================================================================================================
+FORMATO_PLAN = {"type": "object",
+                "properties": {"pasos": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 8},
+                               "dato_que_responde": {"type": "string"}},
+                "required": ["pasos", "dato_que_responde"]}
+
+
+def pedido_de_plan(fichas: list) -> str:
+    catalogo = "\n".join(f"- {f['function']['name']}: {f['function']['description'].split('. ')[0]}." for f in fichas
+                         if f["function"]["name"] != "terminar")
+    return ("Antes de usar herramientas, armá un plan. Herramientas disponibles:\n" + catalogo + "\n\n"
+            "Escribí los pasos en orden: qué dato necesitás en cada paso, de qué paso anterior depende y con qué "
+            "herramienta y argumentos lo vas a pedir. Leé la pregunta con cuidado: identificá exactamente qué "
+            "entidad pide (qué torneo, qué selección, qué jugador) antes de buscarla. Si hay que hacer una cuenta, "
+            "el último paso es `calcular`. Si la pregunta pide un dato que estas herramientas no registran, decilo "
+            "en el plan. En `dato_que_responde` poné qué dato final responde la pregunta. Respondé con el objeto JSON.")
+
+
+def planificar(mensajes: list, fichas: list, config: dict, registro, paso: int) -> tuple[dict | None, object]:
+    """Devuelve (plan, respuesta_del_modelo). plan es None si no salió un JSON legible."""
+    r = llamar_modelo(mensajes + [{"role": "user", "content": pedido_de_plan(fichas)}], config, registro, paso,
+                      herramientas=None, formato=FORMATO_PLAN)
+    try:
+        plan = json.loads(r.mensaje.get("content") or "")
+    except json.JSONDecodeError:
+        plan = None
+    if not isinstance(plan, dict) or not isinstance(plan.get("pasos"), list):
+        plan = None
+    return plan, r
+
+
+def texto_del_plan(plan: dict) -> str:
+    pasos = "\n".join(f"{i}. {p}" for i, p in enumerate(plan["pasos"], start=1))
+    return (f"Este es tu plan:\n{pasos}\nDato que responde la pregunta: {plan.get('dato_que_responde', '')}\n\n"
+            "Ahora ejecutalo con las herramientas, paso por paso. Si un resultado muestra que el plan estaba "
+            "equivocado, corregí el rumbo. Al final llamá a `terminar`.")
+
+
 def _respuesta_de_terminar(args: dict) -> str | None:
     """`terminar` con null (o con el texto "null"/vacío) quiere decir: los datos no alcanzan."""
     valor = args.get("respuesta")
@@ -363,13 +407,31 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
     decisiones = config.get("decisiones", {})
     con_verificador = bool(decisiones.get("verificador", False))
     max_rechazos = int(decisiones.get("max_rechazos", 2))
+    con_planificador = bool(decisiones.get("planificador", False))
     rechazos = 0
 
-    mensajes =[{"role": "system", "content": SISTEMA}, {"role": "user", "content": pregunta}]
+    mensajes = [{"role": "system", "content": SISTEMA}, {"role": "user", "content": pregunta}]
     tokens_gastados, empujones, inicio = 0, 0, time.monotonic()
     vistas: dict[str, int] = {}           # firma de cada llamada → cuántas veces se pidió
+    primer_paso = 1
 
-    for paso in range(1, frenos["max_pasos"] + 1):
+    if con_planificador:                                               # decisión 2: el plan, antes del loop
+        try:
+            plan, r = planificar(mensajes, fichas, config, registro, paso=1)
+        except llm.LLMError as error:
+            registro.evento("parada", paso=1, motivo=f"falló la llamada del plan: {str(error)[:200]}")
+            return "error", None, 1
+        tokens_gastados += r.tokens_entrada + r.tokens_salida
+        registro.evento("llamada_modelo", paso=1, modelo=config["modelo"]["nombre"],
+                        num_ctx=config["modelo"]["num_ctx"], tokens_entrada=r.tokens_entrada,
+                        tokens_salida=r.tokens_salida, duracion_ms=r.duracion_ms, razon_fin=r.razon_fin, plan=True)
+        registro.evento("plan", paso=1, pasos=(plan or {}).get("pasos"),
+                        dato_que_responde=(plan or {}).get("dato_que_responde"), legible=plan is not None)
+        if plan is not None:            # si el plan no salió legible, se sigue sin plan (queda en la traza)
+            mensajes.append({"role": "user", "content": texto_del_plan(plan)})
+        primer_paso = 2
+
+    for paso in range(primer_paso, frenos["max_pasos"] + 1):
         # a · Frenos que se miran antes de llamar.
         if tokens_gastados >= frenos["max_tokens"]:
             registro.evento("parada", paso=paso, motivo=f"se gastaron {tokens_gastados} tokens")

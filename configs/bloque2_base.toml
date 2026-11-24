@@ -32,6 +32,7 @@ terminar_texto = "forzar"   # elegida el 19/11 tras comparar v0 (15/30), B (19/3
 # (nuestro) decisiones de agente del Bloque 2; apagadas = agente base
 verificador = false   # decisión 1: chequear que la respuesta salga de los resultados antes de aceptarla
 max_rechazos = 2      # cuántas veces puede rechazar el verificador antes de aceptar (marcada)
+planificador = false  # decisión 2: antes del loop, el modelo escribe un plan (plan-and-execute)
 
 [herramientas]
 conjunto = "propias"      # (nuestro) "kit" = Bloque 1 (herramientas/mundial.py) · "propias" = Bloque 2 (herramientas/propias.py)

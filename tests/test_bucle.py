@@ -3,6 +3,8 @@
 Cada test le da al loop una lista de respuestas "escritas de antemano" y mira qué hizo el harness.
 Así se prueba cada freno sin esperar a que el modelo real falle (como en la clase, §3.3).
 """
+import json
+
 import pytest
 
 import agente
@@ -267,3 +269,39 @@ def test_sin_verificador_todo_sigue_igual(correr):
     estado, respuesta, eventos, _ = correr(_respuesta(_pedido("terminar", {"respuesta": "55", "motivo": "x"})))
     assert (estado, respuesta) == ("respondida", "55")
     assert not any(e["evento"] == "verificador" for e in eventos)
+
+
+# --- Decisión 2 del Bloque 2: el planificador --------------------------------------------------------
+
+def _plan(*pasos, dato="la edad"):
+    return llm.Respuesta({"role": "assistant", "content": json.dumps({"pasos": list(pasos), "dato_que_responde": dato})},
+                         120, 40, 5, "stop")
+
+
+def test_planificador_pide_un_plan_y_lo_deja_en_la_conversacion(correr):
+    estado, respuesta, eventos, guion = correr(
+        _plan("Buscar el tercer puesto de 1978 con partidos", "Sumar los goles en contra del perdedor"),
+        _respuesta(_pedido("terminar", {"respuesta": "6", "motivo": "balance"})),
+        decisiones={"planificador": True})
+    assert (estado, respuesta) == ("respondida", "6")
+    [plan] = [e for e in eventos if e["evento"] == "plan"]
+    assert plan["legible"] and len(plan["pasos"]) == 2
+    llamadas = [e for e in eventos if e["evento"] == "llamada_modelo"]
+    assert llamadas[0].get("plan") is True and [e["paso"] for e in llamadas] == [1, 2]
+    pedido = guion.mensajes_vistos[0][-1]["content"]
+    assert "armá un plan" in pedido and "partidos" in pedido and "terminar:" not in pedido
+    assert "Este es tu plan" in guion.mensajes_vistos[1][-1]["content"]
+
+
+def test_planificador_con_plan_ilegible_sigue_sin_plan(correr):
+    roto = llm.Respuesta({"role": "assistant", "content": "no sé"}, 100, 5, 5, "stop")
+    estado, _, eventos, guion = correr(roto, _respuesta(_pedido("terminar", {"respuesta": "6", "motivo": "x"})),
+                                       decisiones={"planificador": True})
+    assert estado == "respondida"
+    assert [e["legible"] for e in eventos if e["evento"] == "plan"] == [False]
+    assert not any("Este es tu plan" in str(m.get("content")) for m in guion.mensajes_vistos[1])
+
+
+def test_sin_planificador_no_hay_plan(correr):
+    _, _, eventos, _ = correr(_respuesta(_pedido("terminar", {"respuesta": "6", "motivo": "x"})))
+    assert not any(e["evento"] == "plan" for e in eventos)

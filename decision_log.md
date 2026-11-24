@@ -190,3 +190,15 @@ Prueba con el modelo real (4 imposibles en las que inventaba + 2 posibles):
 - dom-013 siguió bien; dom-021 pasó de 1 ✓ a 0 ✗ **sin intervención del verificador** (lo aceptó): el camino cambió por el cambio en la descripción de `plantel`. Otro ejemplo del ruido.
 
 Pendiente de decisión del grupo: agregar un segundo control "por sentido" (una llamada al modelo que juzga si la respuesta está respaldada por los datos para esa pregunta).
+
+## 2026-11-24 — Planificador (decisión 2), primera versión
+
+**Diseño** (`[decisiones] planificador = true`, `configs/b2_planificador.toml`): plan-and-execute liviano. Antes del loop, una llamada sin herramientas y con salida restringida a `{pasos, dato_que_responde}` le pide un plan (con el catálogo de herramientas en una línea cada una y la consigna de identificar exactamente qué entidad pide la pregunta). El plan queda en la conversación y el loop sigue igual. Si el plan no sale legible, se sigue sin plan (queda en la traza). 3 tests nuevos (273 en total).
+
+**Prueba con el modelo real** en las 8 difíciles donde el agente base se equivocaba de camino (5 propias + 3 del kit), más 1 fácil de control:
+- **Arregló 4 de 8:** dom-014 (8 ✓: ahora busca los goles de Stábile, no los de Argentina), dom-025 (30 ✓), mun-028 (1 ✓), mun-029 (23 ✓). La fácil de control siguió bien.
+- Sigue mal en 4: dom-023 (third-place match; esperado round of 16), dom-024 (el plan decía "plantel del campeón" pero ejecutó `plantel(2022)` sin filtrar), dom-027 (1; esperado 6), mun-025 (sumó 6 + 5 + 7 = 18; esperado 6 + 6 + 8).
+- Observación: los planes tienen errores (argumentos mal escritos como `"año"`; en dom-025 el plan nombró a "Zinedine Zidane" de memoria), pero **la ejecución los corrigió con los resultados** (pidió `premios(1998)` y usó a Šuker). El plan ayuda a ordenar los pasos aunque no sea perfecto. En dom-024 pasa lo contrario: el plan era bueno y no se siguió.
+- Costo: una llamada más por pregunta.
+
+Muestra chica (8 tareas, una corrida, local): no alcanza para afirmar nada. La medición oficial es en la T4 con 3 repeticiones.
