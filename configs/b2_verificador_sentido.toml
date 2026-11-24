@@ -1,0 +1,40 @@
+# Configuración del harness. Se copia entera en `corrida_inicio.config` de cada traza.
+# Podés agregar claves; las que están acá son las que el kit lee.
+
+[modelo]
+nombre = "qwen3:8b"   # el tag va siempre explícito: sin tag, Ollama usa "latest"
+num_ctx = 8192        # obligatorio y se manda en cada llamada. Ollama usa 4096 por defecto en una T4
+temperatura = 0
+semilla = 1337
+think = false         # el razonamiento interno de Qwen3 cambia mucho los tokens: si lo prendés, declaralo
+num_predict = 800     # tope de tokens que escribe el modelo por llamada
+timeout_s = 300       # por llamada al modelo
+
+[frenos]
+max_pasos = 14        # el enunciado exige un tope de pasos...
+max_tokens = 80000    # ...y uno de tokens (entrada más salida, sumados sobre todas las llamadas)
+max_seg = 240         # opcional
+
+max_reintentos = 3    # (nuestro) reintentos ante un error del servidor del modelo, con espera 1 s, 2 s, 4 s
+max_empujones = 2     # (nuestro) veces que le recordamos al modelo que tiene que llamar a `terminar`
+
+[contexto]
+tope_resultado_caracteres = 4000   # un resultado de herramienta más largo se recorta antes de volver al modelo
+
+[loop]
+# (nuestro) qué hacer cuando el modelo escribe texto en vez de llamar a `terminar`:
+#   "recordar" → v0: le recordamos usar `terminar` (hasta max_empujones veces) y si no, error
+#   "forzar"   → opción B: una llamada más con la salida restringida a {respuesta, motivo}
+#   "leer"     → opción C: buscamos un `terminar(...)` escrito dentro del texto; si no hay, recordar
+terminar_texto = "forzar"   # elegida el 19/11 tras comparar v0 (15/30), B (19/30) y C (18/30)
+
+[decisiones]
+# (nuestro) decisiones de agente del Bloque 2; apagadas = agente base
+verificador = true    # decisión 1: chequear que la respuesta salga de los resultados antes de aceptarla
+max_rechazos = 2      # cuántas veces puede rechazar el verificador antes de aceptar (marcada)
+verificador_sentido = true   # decisión 1, etapa 2: un juez (el mismo modelo) revisa si la respuesta responde la pregunta
+planificador = false  # decisión 2: antes del loop, el modelo escribe un plan (plan-and-execute)
+
+[herramientas]
+conjunto = "propias"      # (nuestro) "kit" = Bloque 1 (herramientas/mundial.py) · "propias" = Bloque 2 (herramientas/propias.py)
+timeout_s = 10        # (nuestro) una herramienta que tarda más se corta y vuelve como error

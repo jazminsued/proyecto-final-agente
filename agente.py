@@ -322,6 +322,49 @@ def verificar(respuesta: str | None, mensajes: list) -> tuple[str, list[str]]:
     return ("sin_evidencia", faltan) if faltan else ("aceptada", [])
 
 
+# Segunda etapa del verificador (config [decisiones] verificador_sentido = true): un JUEZ.
+# El control por texto deja pasar respuestas que aparecen en los datos pero no responden la pregunta
+# (Materazzi era jugador, no árbitro). El juez es una llamada al mismo modelo, en una conversación nueva
+# y corta (pregunta, respuesta y datos), con la salida restringida a {respaldada, motivo}.
+FORMATO_JUEZ = {"type": "object",
+                "properties": {"respaldada": {"type": "boolean"}, "motivo": {"type": "string"}},
+                "required": ["respaldada", "motivo"]}
+TOPE_DATOS_JUEZ = 12000   # caracteres de resultados que ve el juez (los más recientes)
+
+
+def pedido_al_juez(pregunta: str, respuesta: str, observado: str) -> str:
+    datos = observado[-TOPE_DATOS_JUEZ:]
+    return ("Sos un verificador estricto. Tenés una pregunta sobre Mundiales de fútbol, una respuesta propuesta y "
+            "los DATOS que devolvieron las herramientas.\n\n"
+            f"PREGUNTA: {pregunta}\n\nRESPUESTA PROPUESTA: {respuesta}\n\nDATOS:\n{datos}\n\n"
+            "¿La respuesta está respaldada por los DATOS y responde exactamente lo que pide la pregunta? "
+            "Respondé respaldada=false si la pregunta pide un tipo de dato que los DATOS no registran (por ejemplo "
+            "árbitros, clima, público, tarjetas, posesión, o en qué partidos jugó alguien), si la respuesta es de "
+            "otra entidad, otro año u otra categoría de la que pide la pregunta, o si sale de memoria y no de los "
+            "DATOS. Respondé respaldada=true si los DATOS muestran ese valor como respuesta a esta pregunta "
+            "(una cuenta hecha con `calcular` sobre los DATOS cuenta como respaldada). Respondé con el objeto JSON.")
+
+
+def juzgar(pregunta: str, respuesta: str, mensajes: list, config: dict, registro, paso: int) -> tuple[bool, str]:
+    """Devuelve (respaldada, motivo). Si el juez no devuelve un JSON legible, no bloquea: (True, ...)."""
+    r = llamar_modelo([{"role": "user", "content": pedido_al_juez(pregunta, respuesta, _observaciones(mensajes))}],
+                      config, registro, paso, herramientas=None, formato=FORMATO_JUEZ)
+    registro.evento("llamada_modelo", paso=paso, modelo=config["modelo"]["nombre"],
+                    num_ctx=config["modelo"]["num_ctx"], tokens_entrada=r.tokens_entrada,
+                    tokens_salida=r.tokens_salida, duracion_ms=r.duracion_ms, razon_fin=r.razon_fin, juez=True)
+    try:
+        veredicto = json.loads(r.mensaje.get("content") or "")
+        return bool(veredicto["respaldada"]), str(veredicto.get("motivo", ""))[:300]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return True, "el juez no devolvió un JSON legible: no se bloquea la respuesta"
+
+
+def mensaje_de_rechazo_del_juez(motivo: str) -> str:
+    return (f"{MARCA_VERIFICADOR} No acepto esa respuesta todavía: aunque el dato aparece en los resultados, no "
+            f"responde lo que pide la pregunta ({motivo}). Si los datos no tienen lo que pide la pregunta, llamá a "
+            "`terminar` con respuesta null y explicá qué falta.")
+
+
 def mensaje_de_rechazo(faltan: list[str]) -> str:
     return (f"{MARCA_VERIFICADOR} No acepto esa respuesta todavía: {', '.join(f'«{f}»' for f in faltan)} no "
             "aparece en ningún resultado de las herramientas de esta conversación. Si el dato que pide la "
@@ -406,6 +449,7 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
     fichas, fichas_por_nombre, funciones = conjunto_de_herramientas(config)
     decisiones = config.get("decisiones", {})
     con_verificador = bool(decisiones.get("verificador", False))
+    con_sentido = con_verificador and bool(decisiones.get("verificador_sentido", False))
     max_rechazos = int(decisiones.get("max_rechazos", 2))
     con_planificador = bool(decisiones.get("planificador", False))
     rechazos = 0
@@ -486,6 +530,15 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
                     veredicto, faltan = verificar(respuesta, mensajes)
                     registro.evento("verificador", paso=paso + 1, veredicto=veredicto, respuesta=respuesta,
                                     faltan=faltan, forzada=True)
+                    if veredicto == "aceptada" and respuesta is not None and con_sentido:
+                        try:
+                            respaldada, motivo_juez = juzgar(pregunta, respuesta, mensajes, config, registro, paso + 1)
+                        except llm.LLMError:
+                            respaldada, motivo_juez = True, "el juez no respondió: no se bloquea"
+                        registro.evento("juez", paso=paso + 1, respuesta=respuesta, respaldada=respaldada,
+                                        motivo=motivo_juez, forzada=True)
+                        if not respaldada:
+                            veredicto = "rechazada_por_juez"
                     if veredicto != "aceptada":
                         respuesta = None
                 registro.evento("terminar_forzado", paso=paso + 1, respuesta=respuesta,
@@ -519,11 +572,23 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
                         veredicto = "aceptada_sin_evidencia"           # agotó los intentos: se acepta, marcada
                     registro.evento("verificador", paso=paso, veredicto=veredicto, respuesta=respuesta,
                                     faltan=faltan, rechazos=rechazos)
+                    motivo_juez = None
+                    if (veredicto == "aceptada" and respuesta is not None and con_sentido
+                            and rechazos < max_rechazos):              # etapa 2: el juez, por sentido
+                        try:
+                            respaldada, motivo_juez = juzgar(pregunta, respuesta, mensajes, config, registro, paso)
+                        except llm.LLMError:
+                            respaldada, motivo_juez = True, "el juez no respondió: no se bloquea"
+                        registro.evento("juez", paso=paso, respuesta=respuesta, respaldada=respaldada,
+                                        motivo=motivo_juez)
+                        if not respaldada:
+                            veredicto = "rechazada_por_juez"
                     if veredicto == "negacion":
                         respuesta = None
-                    elif veredicto == "sin_evidencia":
+                    elif veredicto in ("sin_evidencia", "rechazada_por_juez"):
                         rechazos += 1
-                        texto = mensaje_de_rechazo(faltan)
+                        texto = (mensaje_de_rechazo(faltan) if veredicto == "sin_evidencia"
+                                 else mensaje_de_rechazo_del_juez(motivo_juez))
                         registro.evento("resultado_herramienta", paso=paso, id=id_llamada, ok=False,
                                         truncado=False, caracteres=len(texto), duracion_ms=0)
                         mensajes.append({"role": "tool", "tool_name": nombre, "tool_call_id": id_llamada,

@@ -305,3 +305,60 @@ def test_planificador_con_plan_ilegible_sigue_sin_plan(correr):
 def test_sin_planificador_no_hay_plan(correr):
     _, _, eventos, _ = correr(_respuesta(_pedido("terminar", {"respuesta": "6", "motivo": "x"})))
     assert not any(e["evento"] == "plan" for e in eventos)
+
+
+# --- Decisión 1, etapa 2: el juez (verificador_sentido) --------------------------------------------
+
+def _juez(respaldada, motivo="x"):
+    return llm.Respuesta({"role": "assistant", "content": json.dumps({"respaldada": respaldada, "motivo": motivo})},
+                         300, 20, 5, "stop")
+
+
+CON_JUEZ = {"verificador": True, "verificador_sentido": True}
+
+
+def test_juez_rechaza_un_dato_que_aparece_pero_no_responde(correr):
+    # dom-019: "Marco Materazzi" aparece en los goles de la final 2006, pero era jugador, no árbitro.
+    estado, respuesta, eventos, guion = correr(
+        _respuesta(_pedido("partidos", {"torneo": 2006, "etapa": "final"})),
+        _respuesta(_pedido("terminar", {"respuesta": "Marco Materazzi", "motivo": "árbitro"})),
+        _juez(False, "Materazzi es un jugador; los datos no registran árbitros"),
+        _respuesta(_pedido("terminar", {"respuesta": None, "motivo": "la base no tiene árbitros"})),
+        decisiones=CON_JUEZ, herramientas={"conjunto": "propias"})
+    assert (estado, respuesta) == ("negada", None)
+    pedido_juez = guion.mensajes_vistos[2]
+    assert len(pedido_juez) == 1 and "RESPUESTA PROPUESTA: Marco Materazzi" in pedido_juez[0]["content"]
+    assert "no responde lo que pide la pregunta" in guion.mensajes_vistos[3][-1]["content"]
+    assert [e.get("juez") for e in eventos if e["evento"] == "llamada_modelo"] == [None, None, True, None]
+
+
+def test_juez_acepta_una_respuesta_respaldada(correr):
+    estado, respuesta, eventos, _ = correr(
+        _respuesta(_pedido("buscar_torneos", {"anio": 2018})),
+        _respuesta(_pedido("terminar", {"respuesta": "France", "motivo": "campeón"})),
+        _juez(True), decisiones=CON_JUEZ)
+    assert (estado, respuesta) == ("respondida", "France")
+    assert [e["respaldada"] for e in eventos if e["evento"] == "juez"] == [True]
+
+
+def test_juez_no_se_llama_si_el_control_por_texto_ya_rechazo(correr):
+    _, _, eventos, _ = correr(
+        _respuesta(_pedido("terminar", {"respuesta": "55", "motivo": "x"})),
+        _respuesta(_pedido("terminar", {"respuesta": None, "motivo": "no hay posesión"})),
+        decisiones=CON_JUEZ)
+    assert not any(e["evento"] == "juez" for e in eventos)
+
+
+def test_juez_ilegible_no_bloquea(correr):
+    roto = llm.Respuesta({"role": "assistant", "content": "mmm"}, 300, 5, 5, "stop")
+    estado, respuesta, _, _ = correr(
+        _respuesta(_pedido("buscar_torneos", {"anio": 2018})),
+        _respuesta(_pedido("terminar", {"respuesta": "France", "motivo": "x"})), roto, decisiones=CON_JUEZ)
+    assert (estado, respuesta) == ("respondida", "France")
+
+
+def test_sin_verificador_sentido_no_hay_juez(correr):
+    _, _, eventos, _ = correr(
+        _respuesta(_pedido("buscar_torneos", {"anio": 2018})),
+        _respuesta(_pedido("terminar", {"respuesta": "France", "motivo": "x"})), decisiones={"verificador": True})
+    assert not any(e["evento"] == "juez" for e in eventos)

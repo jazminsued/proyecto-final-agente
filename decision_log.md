@@ -207,3 +207,21 @@ Muestra chica (8 tareas, una corrida, local): no alcanza para afirmar nada. La m
 
 - Decisión del grupo. Motivos: el enunciado pide dos decisiones medidas y ya las tenemos (verificador y planificador); quedan 5 días y lo prioritario es medir en la T4 y escribir el informe; y queremos una presentación simple de contar.
 - El límite del verificador por texto (deja pasar una respuesta que aparece en los datos pero no responde la pregunta: Materazzi, Montevideo) va al informe como limitación, con el control por sentido como mejora futura.
+
+## 2026-11-24 — Verificador con juez ("control por sentido"): prueba
+
+El grupo pidió probar la segunda etapa antes de descartarla, porque las imposibles son lo más importante para el enunciado.
+
+**Diseño** (`[decisiones] verificador_sentido = true`, `configs/b2_verificador_sentido.toml`): si la respuesta pasa el control por texto, una llamada al mismo modelo, en una conversación nueva y corta (pregunta, respuesta y hasta 12.000 caracteres de datos), con salida restringida a `{respaldada, motivo}`, decide si la respuesta está respaldada y responde exactamente lo que pide la pregunta. Si no, se rechaza (cuenta para los 2 rechazos). Si el juez no devuelve JSON legible o no responde, no bloquea. 5 tests nuevos (278 en total).
+
+**Prueba local, misma tarea con y sin juez** (6 imposibles donde inventaba + 6 posibles que ya acertaba):
+
+| | Solo texto | Texto + juez |
+|---|---|---|
+| Imposibles bien negadas (de 6) | 4 | **5** (el juez atrapó a Materazzi en dom-019) |
+| Posibles correctas (de 6) | 6 | 6 (un rechazo equivocado en dom-022, que el modelo superó) |
+| Llamadas al modelo (12 tareas) | 40 | 53 (+33%) |
+
+- El juez no atrapó dom-020 ("Montevideo": juzgó que los datos lo respaldaban) ni mun-022 ("74000" espectadores: el número aparece como capacidad de un estadio y el juez lo aceptó). Es el mismo modelo chico: se equivoca en lo mismo que el agente.
+- Muestra chica (12 tareas, una corrida). Decisión pendiente del grupo.
+- Nota: en el primer análisis el script de comparación leyó la misma carpeta para las dos variantes (un patrón de búsqueda que abarcaba a las dos) y mostraba resultados idénticos; se corrigió antes de sacar conclusiones.
