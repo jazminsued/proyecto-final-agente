@@ -28,6 +28,11 @@ tope_resultado_caracteres = 4000   # un resultado de herramienta más largo se r
 #   "leer"     → opción C: buscamos un `terminar(...)` escrito dentro del texto; si no hay, recordar
 terminar_texto = "forzar"   # elegida el 19/11 tras comparar v0 (15/30), B (19/30) y C (18/30)
 
+[decisiones]
+# (nuestro) decisiones de agente del Bloque 2; apagadas = agente base
+verificador = false   # decisión 1: chequear que la respuesta salga de los resultados antes de aceptarla
+max_rechazos = 2      # cuántas veces puede rechazar el verificador antes de aceptar (marcada)
+
 [herramientas]
 conjunto = "kit"      # (nuestro) "kit" = Bloque 1 (herramientas/mundial.py) · "propias" = Bloque 2 (herramientas/propias.py)
 timeout_s = 10        # (nuestro) una herramienta que tarda más se corta y vuelve como error

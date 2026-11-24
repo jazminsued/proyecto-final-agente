@@ -81,7 +81,27 @@ def test_buscar_goles_por_jugador_como_el_kit(h):
 def test_plantel_por_edad_y_por_dorsal(h):
     assert h.plantel(1966, n=1)["jugadores"][0]["seleccion"] == "Brazil"
     assert h.plantel(2022, "Argentina", n=1)["jugadores"][0]["nacimiento"] == "2001-04-26"
-    assert h.plantel(1995, ordenar_por="dorsal", n=1)["jugadores"][0]["dorsal"] == 20
+    assert h.plantel(1995, orden="dorsal_mas_alto", n=1)["jugadores"][0]["dorsal"] == 20
+
+
+@pytest.mark.parametrize("orden, campo, sql", [
+    ("mas_joven", "el_mas_joven", "SELECT MAX(p.birth_date) FROM squads s JOIN players p USING (player_id) "
+                                  "JOIN tournaments t USING (tournament_id) WHERE t.year = 1990 AND p.birth_date GLOB '[0-9]*'"),
+    ("mas_viejo", "el_mas_viejo", "SELECT MIN(p.birth_date) FROM squads s JOIN players p USING (player_id) "
+                                  "JOIN tournaments t USING (tournament_id) WHERE t.year = 1990 AND p.birth_date GLOB '[0-9]*'"),
+])
+def test_plantel_extremos_de_edad_contra_sql(h, orden, campo, sql):
+    from herramientas.mundial import _sql
+    r = h.plantel(1990, orden=orden)
+    assert r[campo]["nacimiento"] == _sql(sql)[0][0]
+    assert r[campo] == r["jugadores"][0] and isinstance(r[campo]["edad_al_empezar_el_mundial"], int)
+
+
+def test_plantel_extremos_de_dorsal(h):
+    alto = h.plantel(2022, "Argentina", orden="dorsal_mas_alto")["el_de_dorsal_mas_alto"]["dorsal"]
+    bajo = h.plantel(2022, "Argentina", orden="dorsal_mas_bajo")["el_de_dorsal_mas_bajo"]["dorsal"]
+    assert (alto, bajo) == (26, 1)
+    assert "error" in h.plantel(2022, orden="edad")   # el valor viejo ya no vale: error que enseña
 
 
 def test_premios(h):

@@ -196,3 +196,74 @@ def test_opcion_b_null_es_negada(correr):
     forzada = llm.Respuesta({"role": "assistant", "content": '{"respuesta": null, "motivo": "falta"}'}, 100, 10, 5, "stop")
     estado, respuesta, _, _ = correr(_respuesta(texto="no sé"), forzada, loop={"terminar_texto": "forzar"})
     assert (estado, respuesta) == ("negada", None)
+
+
+# --- Decisión 1 del Bloque 2: el verificador --------------------------------------------------------
+# Textos reales de trazas/b2_base_propias (dom-018, dom-019, dom-008).
+
+def _tool(contenido):
+    return {"role": "tool", "content": contenido}
+
+
+OBS = [_tool('{"torneos": [{"torneo": 2006, "campeon": "Italy", "final": "2006-07-09"}]}'),
+       _tool('{"total": 18, "partidos": ["2018-07-15 · final · France 4–2 Croatia"]}')]
+
+
+@pytest.mark.parametrize("respuesta, veredicto", [
+    ("No hay datos sobre el clima durante la final del Mundial femenino de 1999.", "negacion"),   # dom-018
+    ("La base no registra la posesión.", "negacion"),
+    ("Zinedine Zidane", "sin_evidencia"),                                                        # dom-019
+    ("55", "sin_evidencia"),                                                                     # dom-008
+    ("8", "sin_evidencia"),            # el 8 no vale por estar dentro de "18"
+    ("18", "aceptada"), ("Italy", "aceptada"), ("2006-07-09", "aceptada"), ("France; Croatia", "aceptada"),
+    (None, "aceptada")])
+def test_verificar(respuesta, veredicto):
+    assert agente.verificar(respuesta, OBS)[0] == veredicto
+
+
+def test_ninguno_necesita_un_resultado_vacio():
+    assert agente.verificar("ninguno", [_tool('{"total": 0, "aviso": "Ningún gol cumple esos filtros."}')])[0] == "aceptada"
+    assert agente.verificar("ninguno", OBS)[0] == "sin_evidencia"
+
+
+def test_el_rechazo_no_cuenta_como_evidencia():
+    con_rechazo = OBS + [_tool(agente.mensaje_de_rechazo(["Zinedine Zidane"]))]
+    assert agente.verificar("Zinedine Zidane", con_rechazo)[0] == "sin_evidencia"
+
+
+def test_verificador_rechaza_y_el_modelo_se_niega(correr):
+    estado, respuesta, eventos, guion = correr(
+        _respuesta(_pedido("buscar_torneos", {"anio": 2006})),
+        _respuesta(_pedido("terminar", {"respuesta": "Zinedine Zidane", "motivo": "árbitro"})),
+        _respuesta(_pedido("terminar", {"respuesta": None, "motivo": "la base no tiene árbitros"})),
+        decisiones={"verificador": True})
+    assert (estado, respuesta) == ("negada", None)
+    assert "No acepto esa respuesta" in guion.mensajes_vistos[2][-1]["content"]
+    assert [e["veredicto"] for e in eventos if e["evento"] == "verificador"] == ["sin_evidencia", "aceptada"]
+
+
+def test_verificador_convierte_la_negacion_escrita_en_null(correr):
+    estado, respuesta, _, _ = correr(
+        _respuesta(_pedido("terminar", {"respuesta": "No hay datos sobre el clima", "motivo": "x"})),
+        decisiones={"verificador": True})
+    assert (estado, respuesta) == ("negada", None)
+
+
+def test_verificador_acepta_marcada_despues_de_los_rechazos(correr):
+    inventa = _respuesta(_pedido("terminar", {"respuesta": "55", "motivo": "x"}))
+    estado, respuesta, eventos, _ = correr(inventa, inventa, inventa, decisiones={"verificador": True, "max_rechazos": 2})
+    assert (estado, respuesta) == ("respondida", "55")
+    assert [e["veredicto"] for e in eventos if e["evento"] == "verificador"][-1] == "aceptada_sin_evidencia"
+
+
+def test_verificador_en_la_respuesta_forzada_niega_si_no_hay_evidencia(correr):
+    forzada = llm.Respuesta({"role": "assistant", "content": '{"respuesta": "55", "motivo": "posesión"}'}, 100, 10, 5, "stop")
+    estado, respuesta, _, _ = correr(_respuesta(texto="la posesión fue 55"), forzada,
+                                     decisiones={"verificador": True}, loop={"terminar_texto": "forzar"})
+    assert (estado, respuesta) == ("negada", None)
+
+
+def test_sin_verificador_todo_sigue_igual(correr):
+    estado, respuesta, eventos, _ = correr(_respuesta(_pedido("terminar", {"respuesta": "55", "motivo": "x"})))
+    assert (estado, respuesta) == ("respondida", "55")
+    assert not any(e["evento"] == "verificador" for e in eventos)

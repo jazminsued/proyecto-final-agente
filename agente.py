@@ -271,6 +271,64 @@ def leer_terminar_de_texto(texto: str) -> dict | None:
     return None
 
 
+# =================================================================================================
+# 5c · DECISIÓN 1 del Bloque 2: el VERIFICADOR (config [decisiones] verificador = true).
+#      Antes de aceptar una respuesta final, el programa revisa dos cosas:
+#        1. ¿Es en realidad una negación escrita como texto ("no hay datos...")? → se toma como null.
+#        2. ¿Cada dato de la respuesta aparece en algún resultado de herramienta de esta corrida?
+#           Si no, se rechaza y se le explica al modelo qué hacer (hasta max_rechazos veces).
+#      Es el "chequeo de evidencia" de la clase 11 (§3.8): "listo" es una afirmación, y el harness
+#      tiene que aportar la evidencia. Ataca las invenciones en las preguntas imposibles.
+# =================================================================================================
+MARCA_VERIFICADOR = "[verificador]"
+NEGACIONES = re.compile(
+    r"\b(no hay (datos|informaci[oó]n|registro)|sin datos|no (est[aá]|figura|aparece|se encuentra)n? "
+    r"(disponible|registrad|en la base)|no (se )?(puede|pudo|es posible) (determinar|saber|responder|calcular)|"
+    r"(la base|los datos) no (tiene|tienen|registra|registran|incluye|incluyen|contiene|contienen)|"
+    r"datos? no disponibles?|no se registra)", re.IGNORECASE)
+NINGUNO = {"ninguno", "ninguna", "nadie", "0"}
+
+
+def _plano(texto: str) -> str:
+    """Sin tildes y en minúsculas, para comparar textos."""
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", str(texto)) if not unicodedata.combining(c)).casefold()
+
+
+def _observaciones(mensajes: list) -> str:
+    """Todo lo que devolvieron las herramientas en esta corrida (sin los mensajes del propio verificador)."""
+    return "\n".join(m.get("content") or "" for m in mensajes
+                     if m.get("role") == "tool" and not str(m.get("content", "")).startswith(MARCA_VERIFICADOR))
+
+
+def _tiene_evidencia(parte: str, observado: str) -> bool:
+    parte = parte.strip().rstrip(".")
+    if re.fullmatch(r"[+-]?\d+(\.\d+)?", parte):                  # un número: tiene que aparecer como número
+        return re.search(rf"(?<![\d.]){re.escape(parte)}(?![\d])", observado) is not None
+    if _plano(parte) in NINGUNO:                                   # "ninguno": hace falta un resultado vacío
+        return re.search(r'"total": 0\b', observado) is not None or "ningun" in _plano(observado)
+    return _plano(parte) in _plano(observado)                      # un texto o una fecha: tal cual
+
+
+def verificar(respuesta: str | None, mensajes: list) -> tuple[str, list[str]]:
+    """Devuelve (veredicto, partes_sin_evidencia). Veredictos: aceptada, negacion, sin_evidencia."""
+    if respuesta is None:
+        return "aceptada", []
+    if NEGACIONES.search(_plano(respuesta)) or NEGACIONES.search(respuesta):
+        return "negacion", []
+    observado = _observaciones(mensajes)
+    partes = [p for p in re.split(r"[;\n]", respuesta) if p.strip()] or [respuesta]
+    faltan = [p.strip() for p in partes if not _tiene_evidencia(p, observado)]
+    return ("sin_evidencia", faltan) if faltan else ("aceptada", [])
+
+
+def mensaje_de_rechazo(faltan: list[str]) -> str:
+    return (f"{MARCA_VERIFICADOR} No acepto esa respuesta todavía: {', '.join(f'«{f}»' for f in faltan)} no "
+            "aparece en ningún resultado de las herramientas de esta conversación. Si el dato que pide la "
+            "pregunta no está en la base, llamá a `terminar` con respuesta null y explicá qué falta. Si es una "
+            "cuenta, hacela con `calcular`. Si está en un resultado, copialo tal cual aparece.")
+
+
 def _respuesta_de_terminar(args: dict) -> str | None:
     """`terminar` con null (o con el texto "null"/vacío) quiere decir: los datos no alcanzan."""
     valor = args.get("respuesta")
@@ -302,6 +360,10 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
     if modo_texto not in ("recordar", "forzar", "leer"):
         raise configuracion.ConfigError(f"loop.terminar_texto desconocido: {modo_texto!r}")
     fichas, fichas_por_nombre, funciones = conjunto_de_herramientas(config)
+    decisiones = config.get("decisiones", {})
+    con_verificador = bool(decisiones.get("verificador", False))
+    max_rechazos = int(decisiones.get("max_rechazos", 2))
+    rechazos = 0
 
     mensajes =[{"role": "system", "content": SISTEMA}, {"role": "user", "content": pregunta}]
     tokens_gastados, empujones, inicio = 0, 0, time.monotonic()
@@ -358,6 +420,12 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
                     registro.evento("parada", paso=paso + 1, motivo="la llamada forzada no devolvió JSON legible")
                     return "error", None, paso + 1
                 respuesta = _respuesta_de_terminar(leido)
+                if con_verificador:   # acá no queda loop para corregir: sin evidencia, mejor negarse que inventar
+                    veredicto, faltan = verificar(respuesta, mensajes)
+                    registro.evento("verificador", paso=paso + 1, veredicto=veredicto, respuesta=respuesta,
+                                    faltan=faltan, forzada=True)
+                    if veredicto != "aceptada":
+                        respuesta = None
                 registro.evento("terminar_forzado", paso=paso + 1, respuesta=respuesta,
                                 motivo=str(leido.get("motivo", ""))[:300])
                 return ("negada" if respuesta is None else "respondida"), respuesta, paso + 1
@@ -383,6 +451,22 @@ def bucle(pregunta: str, config: dict, registro) -> tuple[str, str | None, int]:
             # e · `terminar`: la atiende el loop, no una función.
             if error is None and nombre == "terminar":
                 respuesta = _respuesta_de_terminar(args)
+                if con_verificador:                                    # decisión 1: el verificador
+                    veredicto, faltan = verificar(respuesta, mensajes)
+                    if veredicto == "sin_evidencia" and rechazos >= max_rechazos:
+                        veredicto = "aceptada_sin_evidencia"           # agotó los intentos: se acepta, marcada
+                    registro.evento("verificador", paso=paso, veredicto=veredicto, respuesta=respuesta,
+                                    faltan=faltan, rechazos=rechazos)
+                    if veredicto == "negacion":
+                        respuesta = None
+                    elif veredicto == "sin_evidencia":
+                        rechazos += 1
+                        texto = mensaje_de_rechazo(faltan)
+                        registro.evento("resultado_herramienta", paso=paso, id=id_llamada, ok=False,
+                                        truncado=False, caracteres=len(texto), duracion_ms=0)
+                        mensajes.append({"role": "tool", "tool_name": nombre, "tool_call_id": id_llamada,
+                                         "content": texto})
+                        continue                                       # el modelo sigue, con el rechazo a la vista
                 registro.evento("resultado_herramienta", paso=paso, id=id_llamada, ok=True, truncado=False,
                                 caracteres=0, duracion_ms=0, motivo=args.get("motivo"))
                 if i < len(pedidos) - 1:   # pidió más cosas después de terminar: se ignoran, y queda anotado

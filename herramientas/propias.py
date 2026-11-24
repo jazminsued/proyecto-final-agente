@@ -254,8 +254,18 @@ def buscar_goles(jugador: str | None = None, torneo: int | None = None, equipo: 
 
 # --- plantel (nueva) ----------------------------------------------------------------------------
 
+ORDENES_PLANTEL = {  # orden pedido → (campo destacado, cómo ordenar)
+    "mas_joven": "el_mas_joven", "mas_viejo": "el_mas_viejo",
+    "dorsal_mas_alto": "el_de_dorsal_mas_alto", "dorsal_mas_bajo": "el_de_dorsal_mas_bajo",
+}
+
+
 def plantel(torneo: int, seleccion: str | None = None, posicion: str | None = None,
-            ordenar_por: str = "edad", n: int = 10):
+            orden: str = "mas_joven", n: int = 10):
+    """Los extremos los resuelve la herramienta, no el modelo: ordena y nombra al primero (clase 12 §4.3–4.4).
+    Cubre una familia de preguntas (el más joven, el mayor, el dorsal más alto o más bajo), no una sola."""
+    if orden not in ORDENES_PLANTEL:
+        return _error(f"orden tiene que ser uno de: {', '.join(ORDENES_PLANTEL)}.")
     id_torneo = _id_torneo(torneo)
     if id_torneo is None:
         return _error_torneo(torneo)
@@ -272,13 +282,14 @@ def plantel(torneo: int, seleccion: str | None = None, posicion: str | None = No
     if not filas:
         return _error(f"No hay jugadores para ese filtro en el Mundial {torneo}."
                       + (" Revisá el nombre de la selección (en inglés)." if seleccion else ""))
-    if ordenar_por == "edad":     # del más joven al mayor; sin fecha de nacimiento, al final
-        con_fecha = sorted((f for f in filas if _dato(f["birth_date"])), key=lambda f: f["birth_date"], reverse=True)
+    if orden in ("mas_joven", "mas_viejo"):     # sin fecha de nacimiento, siempre al final
+        con_fecha = sorted((f for f in filas if _dato(f["birth_date"])), key=lambda f: f["birth_date"],
+                           reverse=(orden == "mas_joven"))
         filas = con_fecha + [f for f in filas if not _dato(f["birth_date"])]
-    elif ordenar_por == "dorsal":
-        filas = sorted(filas, key=lambda f: -int(f["shirt_number"] or 0))
-    else:
-        return _error("ordenar_por tiene que ser «edad» (del más joven al mayor) o «dorsal» (del más alto al más bajo).")
+    else:                                         # sin dorsal, siempre al final
+        con_dorsal = sorted((f for f in filas if int(f["shirt_number"] or 0) > 0),
+                            key=lambda f: int(f["shirt_number"]), reverse=(orden == "dorsal_mas_alto"))
+        filas = con_dorsal + [f for f in filas if int(f["shirt_number"] or 0) <= 0]
     inicio = _sql("SELECT start_date FROM tournaments WHERE tournament_id = ?", id_torneo)[0]["start_date"]
 
     def edad(nacimiento):
@@ -293,9 +304,8 @@ def plantel(torneo: int, seleccion: str | None = None, posicion: str | None = No
                   "posicion": f["position_name"], "dorsal": int(f["shirt_number"] or 0)}
                  for f in filas[: max(1, int(n))]]
     # Impedir en vez de advertir (clase 12 §4.3): el primero queda nombrado, no hay que comparar fechas.
-    destacado = "el_mas_joven" if ordenar_por == "edad" else "el_de_dorsal_mas_alto"
     return {"torneo": int(torneo), "seleccion": seleccion or "todas", "total": len(filas),
-            destacado: jugadores[0], "orden": ordenar_por, "jugadores": jugadores}
+            ORDENES_PLANTEL[orden]: jugadores[0], "orden": orden, "jugadores": jugadores}
 
 
 # --- premios (nueva) ----------------------------------------------------------------------------
@@ -390,12 +400,12 @@ FICHAS_POR_NOMBRE = {
     "plantel": _ficha(
         "plantel",
         "Jugadores convocados a un Mundial (todos, o los de una selección), con fecha de nacimiento, posición "
-        "y dorsal. Ordena del más joven al mayor (`edad`) o del dorsal más alto al más bajo (`dorsal`). Es la "
-        "herramienta para preguntas sobre el jugador más joven de un Mundial o de una selección.",
+        "y edad al empezar el Mundial. Es la herramienta para los extremos: el más joven, el mayor, el dorsal "
+        "más alto o el más bajo. Devuelve al primero ya nombrado (por ejemplo `el_mas_joven`) y la lista ordenada.",
         {"torneo": {"type": "integer", "description": "Año del Mundial"},
-         "seleccion": {"type": "string", "description": "En inglés. Sin esto, todas las selecciones"},
+         "seleccion": {"type": "string", "description": "En inglés. Sin esto, todas las selecciones del Mundial"},
          "posicion": {"type": "string", "enum": list(POSICIONES)},
-         "ordenar_por": {"type": "string", "enum": ["edad", "dorsal"]},
+         "orden": {"type": "string", "enum": list(ORDENES_PLANTEL), "description": "Por defecto, mas_joven"},
          "n": {"type": "integer", "description": "Cuántos jugadores mostrar (por defecto 10)"}},
         ("torneo",)),
     "premios": _ficha(

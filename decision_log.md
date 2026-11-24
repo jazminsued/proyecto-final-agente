@@ -175,3 +175,18 @@ Se consideran mejoras solo si el rango de las 3 repeticiones (temperatura 0,5) n
 - Cambio 2 (salida de `plantel`): dom-010 recibía la lista bien ordenada (Edu, Brazil, primero) y respondía "North Korea" (el tercero). Ahora `plantel` devuelve al primero nombrado (`el_mas_joven` o `el_de_dorsal_mas_alto`) y la **edad al empezar el Mundial**, para no tener que comparar fechas ("impedir en vez de advertir", clase 12 §4.3). Prueba: dom-010 → Brazil ✓.
 - dom-024 sigue mal por otra causa: pide `plantel(2022)` **sin filtrar por Argentina** (encuentra a Moukoko, de Alemania). Es un error de camino: lo dejamos para la planificación.
 - **Aviso honesto:** estos dos arreglos se motivaron en fallas del conjunto de evaluación propio (que está congelado: no se tocaron las preguntas). Por eso el agente base se vuelve a medir completo con estas herramientas antes de comparar las decisiones, y lo declaramos en el informe.
+
+## 2026-11-24 — `plantel` generalizado y verificador (decisión 1), primera versión
+
+**`plantel` con 4 extremos** (`orden`: mas_joven, mas_viejo, dorsal_mas_alto, dorsal_mas_bajo), siempre con el primero nombrado y la edad al empezar el Mundial. Motivo (planteo del grupo): el campo `el_mas_joven` solo era una curita para una pregunta; generalizado, resuelve una familia de preguntas, incluidas las que no escribimos ("lo resuelve la herramienta, no el modelo", clase 12 §4.3–4.4).
+
+**Prevención de overfitting** (planteo del grupo): ajustamos herramientas mirando fallas del conjunto de evaluación. Para medirlo, el grupo escribe **8 preguntas nuevas** que no se corren hasta la medición final (conjunto "ciego"). Desde ahora no se ajustan herramientas mirando el conjunto de evaluación.
+
+**Verificador v1** (`[decisiones] verificador = true`, `configs/b2_verificador.toml`): antes de aceptar `terminar`, (1) si la respuesta es una negación escrita como texto, se toma como null; (2) si alguna parte de la respuesta no aparece en ningún resultado de herramienta de la corrida, se rechaza con un mensaje que explica qué hacer (hasta 2 veces; después se acepta marcada). En la respuesta forzada (opción B), sin evidencia → null. 15 tests nuevos (270 en total).
+
+Prueba con el modelo real (4 imposibles en las que inventaba + 2 posibles):
+- dom-008 (posesión): dijo "57", rechazado, corrigió a null ✓. dom-018 (clima): la negación escrita se convirtió en null ✓.
+- dom-019 (árbitro): "Marco Materazzi" ✗ y dom-020 (ciudad de Messi): "Montevideo" ✗ **pasaron el verificador**: el texto aparece en los resultados (Materazzi en los goles de la final 2006; Montevideo en partidos de 1930) pero no responde la pregunta. Es el límite del chequeo por texto que muestra la clase 11 §3.8.
+- dom-013 siguió bien; dom-021 pasó de 1 ✓ a 0 ✗ **sin intervención del verificador** (lo aceptó): el camino cambió por el cambio en la descripción de `plantel`. Otro ejemplo del ruido.
+
+Pendiente de decisión del grupo: agregar un segundo control "por sentido" (una llamada al modelo que juzga si la respuesta está respaldada por los datos para esa pregunta).
