@@ -225,3 +225,9 @@ El grupo pidió probar la segunda etapa antes de descartarla, porque las imposib
 - El juez no atrapó dom-020 ("Montevideo": juzgó que los datos lo respaldaban) ni mun-022 ("74000" espectadores: el número aparece como capacidad de un estadio y el juez lo aceptó). Es el mismo modelo chico: se equivoca en lo mismo que el agente.
 - Muestra chica (12 tareas, una corrida). Decisión pendiente del grupo.
 - Nota: en el primer análisis el script de comparación leyó la misma carpeta para las dos variantes (un patrón de búsqueda que abarcaba a las dos) y mostraba resultados idénticos; se corrigió antes de sacar conclusiones.
+
+## 2026-11-24 — Decisión: el verificador queda con las dos etapas (texto + juez)
+
+- Decisión del grupo, después de la prueba anterior: el juez suma una imposible bien negada (5/6 vs 4/6) sin romper posibles en la muestra, a +33% de llamadas. Las imposibles son la prioridad.
+- **"Verificador" (decisión 1) = control por texto + juez.** `configs/b2_verificador.toml` pasa a tener las dos etapas; la versión solo texto queda como `configs/b2_verificador_solo_texto.toml`, como referencia.
+- En el informe se cuenta como un verificador de dos etapas, con su límite: el juez es el mismo modelo y se equivoca en lo mismo (Montevideo, 74000).
