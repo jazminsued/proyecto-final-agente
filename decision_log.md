@@ -202,3 +202,8 @@ Pendiente de decisión del grupo: agregar un segundo control "por sentido" (una 
 - Costo: una llamada más por pregunta.
 
 Muestra chica (8 tareas, una corrida, local): no alcanza para afirmar nada. La medición oficial es en la T4 con 3 repeticiones.
+
+## 2026-11-24 — No agregamos el segundo control ("por sentido") al verificador
+
+- Decisión del grupo. Motivos: el enunciado pide dos decisiones medidas y ya las tenemos (verificador y planificador); quedan 5 días y lo prioritario es medir en la T4 y escribir el informe; y queremos una presentación simple de contar.
+- El límite del verificador por texto (deja pasar una respuesta que aparece en los datos pero no responde la pregunta: Materazzi, Montevideo) va al informe como limitación, con el control por sentido como mejora futura.
