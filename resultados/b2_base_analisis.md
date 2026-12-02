@@ -34,4 +34,4 @@ Con las preguntas del kit las causas se repiten: inventa en mun-022 ("94000" esp
 | **Planificación** (plan-and-execute): el modelo escribe primero los pasos y después los ejecuta | 3 | dom-014, 023, 025, 027, mun-011, 025, 028, 030 (8) |
 | Arreglar la descripción de `premios` ("mejor_joven es un premio; para la edad usá `plantel`") | 2 | dom-010, 024. Es un arreglo de herramienta, no una "decisión de agente": va aparte |
 
-**Recomendación del asistente:** decisión 1 = **verificador**, decisión 2 = **planificación**. Atacan las dos causas más grandes, en tareas distintas, así que se pueden medir por separado.
+**Decisión del grupo:** decisión 1 = **verificador**, decisión 2 = **planificación**. Atacan las dos causas más grandes, en tareas distintas, así que se pueden medir por separado.

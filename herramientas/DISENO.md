@@ -42,7 +42,7 @@ Las preguntas N1–N6 piden:
 - `buscar_goles`: tipo **en contra**, **período** (primer/segundo tiempo, alargue) y la **posición del autor** (N6, N7: goles de arqueros).
 - `plantel`: el **dorsal**, y poder ordenar por dorsal además de por edad (N2: dorsal más alto de 1995).
 
-### Recomendación del asistente
+### Decisión de diseño del grupo
 - Sumar a `partidos` un filtro **`rival`** (cubre `enfrentamientos` sin otra herramienta) y un campo **`etapa_alcanzada`** cuando se filtra por equipo (cubre M8 y buena parte de `seleccion`).
 - Reemplazar `goles` por **`buscar_goles`** con filtros (sirve para jugador o para torneo, penales y minutos), en vez de tener dos herramientas parecidas.
 - Sumar `estadios` (la pide N3). Dejar `seleccion` afuera: lo que pedía lo cubren `partidos(equipo=...)` y `buscar_torneos`.

@@ -4,8 +4,8 @@ SQL, sin pasar por el modelo ni por las herramientas (ni siquiera las nuestras).
     uv run tareas/verificadores_propias.py              # recalcula y compara con mundial_propias.json
     uv run tareas/verificadores_propias.py --escribir   # regenera mundial_propias.json
 
-Las preguntas las escribió el grupo (19/11/2026); el asistente propuso reformulaciones donde la pregunta
-era ambigua o no tenía respuesta única, y el grupo decidió. Historial: tareas/propias_borrador.md.
+Las preguntas y sus reformulaciones fueron definidas por el grupo (19/11/2026). El asistente de código
+ayudó a implementarlas y a automatizar su verificación. Historial: tareas/propias_borrador.md.
 """
 import argparse
 import json

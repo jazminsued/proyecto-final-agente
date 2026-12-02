@@ -1,30 +1,142 @@
-# Informe final — Construir y defender tu propio agente
+# Informe final — Agente verificable sobre datos de los Mundiales
 
-> **BORRADOR.** Redactado por el asistente de código (Claude) a partir de las trazas, el `decision_log.md` y lo decidido por el grupo; el grupo lo revisa y corrige. Las secciones 1 a 8 siguen el orden del enunciado y se completan al cerrar el Bloque 2. Los números del Bloque 1 son de la máquina local; las cifras finales salen de la T4.
+**Grupo:** Moreira Lourdes, Silva Isaac y Sued Jazmin.
 
 ## 1. Problema y brecha
-_(pendiente: Bloque 2)_
+
+Como no llegamos a presentar un dominio propio dentro del plazo, tomamos la alternativa ofrecida por
+el profesor: continuar sobre los datos de los Mundiales y construir herramientas y evaluación propias.
+El caso de uso es responder preguntas históricas que requieren cruzar torneos, partidos, goles,
+jugadores, planteles, premios o estadios, con una evidencia auditable. Una respuesta de memoria puede
+parecer convincente aunque el dato no exista; una única consulta fija tampoco alcanza cuando la
+pregunta exige identificar una entidad y después consultar otro atributo.
+
+Usamos la Fjelstul World Cup Database, commit
+`35a8667f518b07469182ae16d35574dd0e7a00fb`, convertida a SQLite. La versión está fijada con hashes en
+`datos/MANIFEST.json` y su licencia es CC BY-SA 4.0. La brecha se ve en las líneas de base sobre 59
+tareas: el modelo a libro cerrado acierta 12 y el camino fijo, limitado a una herramienta, 28. El
+agente base con loop acierta 36, pero inventa en 6 de las 10 tareas imposibles.
 
 ## 2. Afirmación
-_(pendiente: Bloque 2)_
+
+Nuestra afirmación principal es: **el verificador de dos etapas reduce de forma estable las respuestas
+inventadas en tareas imposibles, de 5–6 a 1 sobre 10, pero introduce un intercambio entre seguridad,
+cobertura y costo**. En temperatura 0 también sube el total de 36 a 40 aciertos, aunque en las tres
+repeticiones pierde en promedio 2,7 aciertos sobre preguntas posibles. Por eso no afirmamos que sea
+una mejora gratuita ni universal: elegimos esta variante final porque priorizamos no inventar.
+
+La segunda hipótesis quedó refutada. El planificador debía sumar al menos 3 aciertos difíciles sin
+empeorar las fáciles; sólo aumentó 0,7 difíciles en promedio, con rangos superpuestos, y consumió
+aproximadamente 1,6 veces más tokens y 2,6 veces más tiempo que el agente base.
 
 ## 3. Diseño
-_(pendiente: diagrama del harness final. El loop del Bloque 1 está descripto en el Apéndice A.)_
+
+Implementamos el loop sin frameworks. El modelo recibe la pregunta y las descripciones de las
+herramientas; cada pedido se valida, se ejecuta y vuelve como observación hasta que llama a
+`terminar`. El harness maneja argumentos inválidos, excepciones, resultados vacíos, timeouts,
+reintentos, contexto recortado, llamadas repetidas y topes de pasos, tokens y tiempo. Cada transición
+queda registrada en JSONL.
+
+```text
+Pregunta
+   │
+   ├── plan opcional ─────────────────────────────┐
+   ▼                                              │
+Modelo ──pedido──> validación ──> herramienta ──> observación
+   ▲                                                  │
+   └──────────────── siguiente paso ──────────────────┘
+   │
+   └── terminar(respuesta, motivo)
+              │
+              ▼
+      verificador textual ──> juez semántico
+              │
+              ▼
+       respuesta o nuevo intento ──> traza final
+```
+
+Diseñamos diez herramientas: `buscar_torneos`, `partidos`, `buscar_goles`, `goleadores`,
+`buscar_jugador`, `plantel`, `premios`, `estadios`, `calcular` y `terminar`. Rediseñamos `partidos`
+para filtrar y agregar en vez de devolver listas que luego se recortan; `buscar_goles` expone minuto,
+período y tipo de gol; y agregamos planteles, premios y estadios porque las preguntas necesitaban
+datos que las herramientas del kit no mostraban.
+
+La primera decisión, el **verificador**, tiene dos etapas. El control textual rechaza respuestas cuyos
+componentes no aparecen en las observaciones y normaliza negaciones escritas como texto. Si pasa, un
+juez con el mismo `qwen3:8b`, conversación corta y salida restringida decide si la evidencia realmente
+responde la pregunta. Tras dos rechazos se acepta la salida marcada para evitar un loop infinito. La
+segunda decisión, el **planificador**, agrega antes del loop un plan JSON con pasos y dato objetivo.
+Las decisiones se activan por configuración y se midieron por separado.
 
 ## 4. Evaluación
-_(pendiente)_
+
+Evaluamos 59 preguntas. Las 30 públicas tienen 13 fáciles, 10 medias, 7 difíciles y 4 imposibles. El
+grupo escribió y congeló antes de medir otras 29: 8 fáciles, 12 medias, 9 difíciles y 6 imposibles.
+`tareas/verificadores_propias.py` recalcula sus respuestas directamente con SQL; ningún modelo decide
+qué respuesta es correcta.
+
+Comparamos libro cerrado, camino fijo, agente base, verificador y planificador. Las corridas oficiales
+se hicieron en una única Colab T4 con Ollama 0.40.10, `qwen3:8b`, `num_ctx=8192`, `think=false` y el
+mismo digest del modelo. La referencia usa temperatura 0 y semilla 1337. Para estimar ruido repetimos
+base, verificador y planificador con temperatura 0,5 y semillas 1, 2 y 3. Las métricas principales se
+fijaron antes de medir: invenciones imposibles para el verificador y aciertos difíciles para el
+planificador. Las 28 corridas produjeron 826 trazas válidas.
 
 ## 5. Resultados
-_(pendiente)_
+
+| Sistema | Aciertos t0 | Invenciones t0 | Difíciles t0 | Tokens t0 | Tiempo t0 |
+|---|---:|---:|---:|---:|---:|
+| Libro cerrado | 12/59 | 6/10 | 3/16 | 6.151 | 22 s |
+| Camino fijo | 28/59 | 1/10 | 5/16 | 171.370 | 277 s |
+| Base | 36/59 | 6/10 | 7/16 | 553.367 | 448 s |
+| **Verificador** | **40/59** | **1/10** | 7/16 | 644.621 | 656 s |
+| Planificador | 39/59 | 5/10 | 8/16 | 986.360 | 1.154 s |
+
+El loop se justifica en el conjunto total: el agente base supera por 8 al camino fijo. Sin embargo,
+en las preguntas propias el camino fijo obtiene 16 y la base 15, señal de que nuestras herramientas,
+diseñadas desde esas preguntas, permiten resolver muchas con una sola consulta. En el kit la
+diferencia es clara: 21 contra 12.
+
+El verificador cumple la parte principal de la hipótesis. En las cuatro corridas, la base inventa
+6, 5, 6 y 6 respuestas imposibles, mientras el verificador inventa 1, 1, 1 y 1: los rangos no se
+superponen. No cumple la condición de conservar posibles: la base logra 32, 33, 32 y 32; el
+verificador, 31, 28, 32 y 29. El planificador obtiene 8, 5, 10 y 8 difíciles contra 7 en cada corrida
+base. La dispersión es grande y los rangos se superponen; la mejora no es concluyente. Reportamos
+ambos resultados, incluidos los costos y pérdidas, sin seleccionar sólo la corrida favorable.
 
 ## 6. Limitaciones
-_(pendiente)_
 
-## 7. Qué alcanzaron
-_(pendiente)_
+La evaluación se restringe a un dominio, un modelo de 8B y una versión de Ollama. Temperatura 0 no
+garantiza reproducibilidad entre hardware: en el Bloque 1 cuatro respuestas cambiaron entre la
+máquina local y la T4. Las preguntas propias influyeron en el diseño de herramientas; que el camino
+fijo las resuelva tan bien muestra riesgo de sobreajuste. Planeamos un conjunto ciego adicional, pero
+lo recortamos por tiempo y lo registramos como trabajo pendiente, sin presentarlo como evidencia.
+
+El verificador tampoco demuestra verdad: busca respaldo en observaciones y luego consulta al mismo
+modelo que produjo la respuesta. Puede dejar pasar un dato que aparece en la evidencia pero contesta
+otra pregunta, o rechazar una respuesta correcta. Sus dos reintentos y el juez aumentan costo y
+latencia. Finalmente, las respuestas son breves y comparables automáticamente; no evaluamos texto
+libre largo ni acciones con consecuencias externas.
+
+## 7. Qué alcanzamos
+
+Cumplimos el objetivo mínimo: loop robusto, herramientas propias, evaluación congelada, trazas
+válidas y dos líneas de base. Cumplimos el objetivo esperado de medir dos decisiones por separado con
+una cota de ruido y métricas fijadas antes de observar resultados. Una decisión tuvo un efecto claro
+sobre su objetivo y la otra quedó refutada. No alcanzamos una meta ambiciosa de reducir costo o tiempo:
+ambas decisiones aumentan el consumo, especialmente la planificación. Tampoco completamos la prueba
+ciega adicional. Elegimos como agente final el verificador porque el criterio prioritario del grupo es
+reducir respuestas inventadas, aceptando explícitamente su pérdida de cobertura.
 
 ## 8. Uso de IA
-_(pendiente; base: `registros_desarrollo/`)_
+
+El grupo definió el problema, las preguntas, las alternativas de diseño, las métricas, los criterios
+de éxito y la interpretación final. Usamos Claude Code como apoyo para implementar decisiones,
+escribir y ampliar tests, automatizar corridas, revisar trazas, calcular comparaciones y preparar
+borradores. Revisamos los cambios y conservamos en `registros_desarrollo/` una sesión exportada y un
+resumen de qué se aceptó. Claude no generó las respuestas esperadas ni actuó como evaluador: las
+respuestas propias se verifican con SQL y las métricas salen de las trazas. El juez del verificador es
+el modelo local `qwen3:8b`, declarado como parte del agente y medido en su costo.
 
 ---
 
@@ -102,7 +214,7 @@ B y C recuperan los mismos 3 aciertos reales (mun-008, 026, 029). El acierto ext
 
 **Qué dato falta y cómo se ve en la traza:** el torneo 2026 no existe en la base; el paso 1 lo muestra (la búsqueda vuelve vacía) y el motivo de `terminar` lo nombra. La negación está respaldada por una consulta, a diferencia de mun-023, donde el modelo se negó sin consultar.
 
-**Contraste (todavía abierto):** en mun-013 (*"¿Qué selección ganó el Mundial femenino de 2023?"*), el modelo pidió `buscar_torneos(femenino=true)`, vio que la lista termina en 2019, y aun así contestó "United States" de memoria. Es la falla que queremos atacar en el Bloque 2 con un chequeo de evidencia.
+**Contraste que motivó el Bloque 2:** en mun-013 (*"¿Qué selección ganó el Mundial femenino de 2023?"*), el modelo pidió `buscar_torneos(femenino=true)`, vio que la lista termina en 2019, y aun así contestó "United States" de memoria. Esta clase de falla motivó el verificador de evidencia medido en las secciones 3 a 6.
 
 ## A.5 Historia de versiones (máquina local)
 

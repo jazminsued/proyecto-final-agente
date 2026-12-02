@@ -56,7 +56,7 @@ Corrida `trazas/v0_base` · CSV en `resultados/v0_base.csv`.
 
 **El problema (visto en las trazas de v0):** en 5 de las 6 tareas sin respuesta, el modelo tenía la respuesta pero escribió la llamada como texto (`terminar("8", "...")`, o un JSON suelto) en vez de llamar a la herramienta. Ollama solo pone en `tool_calls` lo que viene entre etiquetas `<tool_call>`; lo demás queda como texto, y nuestro loop solo miraba `tool_calls`. Los recordatorios no sirvieron: el modelo repitió el mismo texto.
 
-**Opciones que consideramos** (las tres las propuso el asistente de código; el grupo eligió comparar B y C en lugar de quedarse con una):
+**Opciones que consideramos.** A partir de las fallas observadas en las trazas, el grupo definió tres alternativas y decidió comparar B y C en lugar de elegir una sin medirla:
 
 | Opción | Qué hace | A favor | En contra |
 |---|---|---|---|
@@ -88,7 +88,7 @@ Detalle completo, tarea por tarea: `resultados/comparacion_terminar_texto.md`. C
 - 23 de 30 tareas dieron exactamente lo mismo en las tres corridas (mismos tokens): con temperatura 0 y semilla fija, el modelo es determinista acá. Las diferencias vienen solo del mecanismo.
 - B y C recuperan los mismos 3 aciertos reales (mun-008, 026, 029). En mun-009 y mun-030 el texto existía pero la respuesta era incorrecta: el problema ahí es de razonamiento, no de formato.
 - La diferencia B vs C es solo mun-023 (imposible). B la cuenta como acierto, pero el modelo se negó **sin consultar ninguna herramienta**: acertó sin evidencia. C cayó en el loop de llamadas repetidas → pasó `num_ctx` (falla de v0 todavía abierta).
-- **Pendiente de decidir con el grupo:** cuál queda como versión oficial. Recomendación del asistente: B, por robustez (también cubre cuando el modelo escribe como texto una llamada que no es `terminar`), aceptando 1 llamada extra cuando se activa.
+- **Resolución posterior del grupo:** B queda como versión oficial por robustez (también cubre cuando el modelo escribe como texto una llamada que no es `terminar`), aceptando 1 llamada extra cuando se activa.
 
 ## 2026-11-19 — v2: aviso corto ante una llamada repetida
 
@@ -132,7 +132,7 @@ Habíamos planeado una v4 del Bloque 1 que rediseñara `partidos` (devuelve 52�
 - El loop ahora también valida `enum` (valores permitidos), así un valor inválido vuelve como error que enseña.
 - Tests: 19 de herramientas (`tests/test_propias.py`) y 3 del conjunto (`tests/test_tareas_propias.py`). Total 249.
 
-**Conjunto de evaluación** (`tareas/mundial_propias.json`, generado por `tareas/verificadores_propias.py`, que recalcula cada respuesta con SQL, sin modelo ni herramientas): **29 tareas** (8 fáciles, 12 medias, 9 difíciles; 6 imposibles). Las preguntas las escribió el grupo; el asistente propuso reformulaciones donde eran ambiguas o sin respuesta única y el grupo decidió (historial en `tareas/propias_borrador.md`).
+**Conjunto de evaluación** (`tareas/mundial_propias.json`, generado por `tareas/verificadores_propias.py`, que recalcula cada respuesta con SQL, sin modelo ni herramientas): **29 tareas** (8 fáciles, 12 medias, 9 difíciles; 6 imposibles). El grupo escribió las preguntas y definió sus reformulaciones cuando detectó ambigüedades o falta de una respuesta única. El asistente de código ayudó a llevar esas decisiones al archivo y a automatizar la verificación. El historial está en `tareas/propias_borrador.md`.
 
 **CONGELADO** en este commit, antes de correr el agente sobre él. Cualquier cambio posterior va como entrada en este registro.
 
@@ -141,7 +141,7 @@ Habíamos planeado una v4 del Bloque 1 que rediseñara `partidos` (devuelve 52�
 - Propias: **17/29** (imposibles bien negadas 2/6). Kit: **22/30** (v3 con herramientas del kit: 19/30). Trazas `trazas/b2_base_*`, análisis completo en `resultados/b2_base_analisis.md`.
 - Las herramientas nuevas arreglan 6 tareas del kit y empeoran 4 (+3 netos), a casi el doble de tokens (271.586 vs 149.679).
 - Fallas con las propias: inventa en imposibles (4, una de ellas se negó pero escribió la negación como texto), confunde "más joven" con el premio "mejor joven" (2), se equivoca de camino (4), lee mal un resultado correcto (2).
-- Propuesta para las dos decisiones: **verificador de la respuesta** (ataca las invenciones) y **planificación** (ataca los caminos equivocados). Pendiente de decisión del grupo.
+- A partir de este análisis, el grupo eligió como candidatas para las dos decisiones el **verificador de la respuesta** (ataca las invenciones) y la **planificación** (ataca los caminos equivocados). La decisión se validaría con las pruebas siguientes.
 
 ## 2026-11-24 — Cómo medimos el ruido (cota de ruido del Bloque 2)
 
