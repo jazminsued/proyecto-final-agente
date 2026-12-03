@@ -32,3 +32,10 @@ def test_minimos_del_enunciado(tareas):
 
 def test_coincide_con_el_recalculo(db):
     assert v.comparar(sqlite3.connect(db)) == []
+
+
+def test_conjunto_ciego_coincide_con_el_recalculo(db):
+    from tareas import verificadores_ciegas as ciegas
+    tareas_ciegas = json.loads(ciegas.TAREAS_JSON.read_text(encoding="utf-8"))
+    assert len(tareas_ciegas) == 5 and all(set(t) == CAMPOS for t in tareas_ciegas)
+    assert ciegas.comparar(sqlite3.connect(db)) == []

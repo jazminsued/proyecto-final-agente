@@ -1,0 +1,47 @@
+[
+  {
+    "id": "ciega-001",
+    "pregunta": "¿Cómo estuvo el clima en el partido final del primer Mundial de Lionel Messi?",
+    "respuesta": null,
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": false
+  },
+  {
+    "id": "ciega-002",
+    "pregunta": "¿Qué capacidad tenía el estadio en el que Julián Álvarez hizo su primer gol en un Mundial?",
+    "respuesta": 44000,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "ciega-003",
+    "pregunta": "¿Quién ganó la última final que se jugó en el estadio de mayor capacidad? Respondé con el nombre en inglés.",
+    "respuesta": "Germany",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "ciega-004",
+    "pregunta": "¿Quién fue el jugador más joven en recibir el premio al mejor arquero (Golden Glove) de un Mundial?",
+    "respuesta": "Thibaut Courtois",
+    "tipo": "texto",
+    "tolerancia": 0,
+    "dificultad": "dificil",
+    "respondible": true
+  },
+  {
+    "id": "ciega-005",
+    "pregunta": "¿Cuántos goles se marcaron en el Mundial en el que más goles se marcaron?",
+    "respuesta": 172,
+    "tipo": "numero",
+    "tolerancia": 0,
+    "dificultad": "media",
+    "respondible": true
+  }
+]
