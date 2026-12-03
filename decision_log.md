@@ -16,7 +16,9 @@ Armamos un conjunto propio de ≥15 tareas sobre los datos del Mundial.
 - 22–25/11: Bloque 2 — conjunto de evaluación (congelarlo antes de medir), líneas de base, 2 decisiones
 - 26–28/11: informe final, trazas en el repo
 
-**Qué recortaríamos primero:** (completar)
+**Qué recortaríamos primero:** no quedó asentado en esta entrada inicial; el 24/11 se
+priorizaron las líneas de base, comparaciones controladas y repeticiones, y la prueba ciega
+se redujo posteriormente de ocho a cinco preguntas (ver entradas del 24/11 y 03/12).
 
 ## 2026-11-17 — Bloque 1: primera versión del loop (v0)
 
@@ -262,7 +264,7 @@ Corrido por el grupo en Colab con `medir_bloque2.py`: 28 corridas, 826 trazas, t
 
 - 5 preguntas escritas por el grupo al final, que no se usaron para diseñar ni ajustar nada: `tareas/mundial_ciegas.json`, generado por `tareas/verificadores_ciegas.py` (SQL, sin modelo ni herramientas). Sirven para medir el sobreajuste (comparar con el conjunto propio).
 - Cambios antes de congelar: la 3 se reformuló ("la final del Mundial que se jugó en el estadio de mayor capacidad" era ambigua: el Maracanã se usó en 1950, sin partido final, y en 2014) → "¿Quién ganó la última final que se jugó en el estadio de mayor capacidad?". En la 4, el verificador detectó un empate si la edad se cuenta en años (Barthez 1998 y Courtois 2018, 26 años al empezar el Mundial); se calcula la edad exacta el día de la final, cuando se recibe el premio → Courtois. La pregunta no cambió.
-- Se corren en Colab (T4) con `medir_bloque2.py`, que al encontrar el archivo corre solo esas 15 corridas (3 versiones a t0), para que todo el Bloque 2 quede medido en la misma máquina.
+- Se corren en Colab (T4) con `medir_bloque2.py`, que al encontrar el archivo incluye tres corridas a t0 (15 trazas en total), para que todo el Bloque 2 quede medido en la misma máquina.
 
 ## 2026-12-03 — Conjunto ciego: resultados (máquina local)
 
@@ -277,5 +279,11 @@ Corrido por el grupo en Colab con `medir_bloque2.py`: 28 corridas, 826 trazas, t
 | ciega-004 arquero más joven con el Golden Glove (Courtois) | ✗ tope de pasos | ✗ tope de pasos | ✗ Emiliano Martínez |
 | ciega-005 goles del Mundial con más goles (172) | ✗ sin respuesta | ✗ sin respuesta | ✗ sin respuesta |
 
-- **Lectura:** el sobreajuste que temíamos fue real. Las 004 y 005 piden comparar todos los Mundiales y ninguna herramienta lo hace de una vez: `premios` es por torneo (el agente pidió 1930, 1934, 1938... hasta el tope de pasos) y ninguna herramienta cuenta goles por Mundial. Las herramientas quedaron diseñadas para nuestras 29 preguntas. Las 002 y 003 son errores de camino (en la 003, el planificador acertó). El verificador volvió a evitar la invención en la imposible; el planificador volvió a inventar.
+- **Lectura:** los resultados refuerzan el riesgo de sobreajuste que temíamos, aunque el conjunto
+es pequeño y el entorno difiere de la T4. Las 004 y 005 piden comparar todos los Mundiales y ninguna herramienta lo hace de una vez: `premios` es por torneo (el agente pidió 1930, 1934, 1938... hasta el tope de pasos) y ninguna herramienta cuenta goles por Mundial. Las herramientas quedaron diseñadas para nuestras 29 preguntas. Las 002 y 003 son errores de camino (en la 003, el planificador acertó). El verificador volvió a evitar la invención en la imposible; el planificador volvió a inventar.
 - **No se ajusta nada con estas preguntas** (dejarían de ser ciegas). Va al informe como la principal limitación.
+
+## 2026-12-03 — Revisión de coherencia documental
+
+- Se contrastó el informe con el enunciado, el código, los resultados oficiales y los CSV de la prueba ciega. Se incorporó esta última como evaluación exploratoria separada, se precisaron el criterio de puntuación, los límites del verificador y el alcance de las conclusiones. No se alteraron preguntas, código, métricas ni trazas.
+- Se recuperó el resumen de jornadas del registro de desarrollo desde la versión anterior a la integración y se conservó la sesión exportada. La revisión de documentación contó con apoyo de ChatGPT; queda disponible para revisión del grupo.

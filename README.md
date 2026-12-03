@@ -24,12 +24,22 @@ Las mediciones oficiales se hicieron en una GPU T4 con Ollama 0.40.10 y `qwen3:8
 | Planificador | 39/59 | 5 | 986.360 | 1.154 s |
 
 En tres repeticiones con temperatura 0,5, el agente base inventó entre 5 y 6 respuestas imposibles y
-el verificador inventó exactamente 1 en cada corrida. La mejora es estable, pero tiene un costo: el
-verificador también rechaza algunas respuestas posibles correctas. El planificador no produjo una
+el verificador inventó exactamente 1 en cada corrida. La reducción se sostuvo en las corridas oficiales, pero tiene un costo: el
+verificador también rechaza algunas preguntas posibles (a t0, 8 negativas frente a 1 de la base).
+La hipótesis completa no se cumplió. El planificador no produjo una
 mejora concluyente y no forma parte de la versión final.
 
 El detalle está en [`resultados/b2_t4/resumen.md`](resultados/b2_t4/resumen.md) y las decisiones en
 [`decision_log.md`](decision_log.md).
+
+### Prueba ciega adicional (03/12)
+
+Cinco preguntas nuevas, congeladas antes de medir, se evaluaron en una MacBook M2 con Ollama
+0.40.13: base 0/5, verificador 1/5, planificador 1/5. El verificador acertó la negativa de la
+única imposible; ninguna de sus cuatro respuestas posibles fue correcta. El resultado sugiere
+sobreajuste y límites en consultas globales, sin permitir una comparación controlada con la T4.
+Los CSV y trazas están en [`resultados/b2_local/`](resultados/b2_local/) y
+[`trazas/b2_local/ciegas/`](trazas/b2_local/ciegas/). No se ajustaron las herramientas con ellas.
 
 ## Estructura
 
@@ -43,6 +53,7 @@ El detalle está en [`resultados/b2_t4/resumen.md`](resultados/b2_t4/resumen.md)
 | `tareas/mundial_publicas.json` | 30 tareas públicas del kit |
 | `tareas/mundial_propias.json` | 29 tareas propias congeladas |
 | `tareas/verificadores_propias.py` | Recalcula las respuestas propias directamente con SQL |
+| `tareas/mundial_ciegas.json` y `tareas/verificadores_ciegas.py` | Cinco preguntas nuevas y sus verificadores SQL |
 | `configs/` | Configuraciones controladas de cada variante |
 | `trazas/` | Trazas JSONL de las corridas reportadas |
 | `resultados/` | CSV crudos y resúmenes |
@@ -168,7 +179,10 @@ uv run medir_bloque2.py --resumen
 
 Ejecuta base, verificador y planificador a temperatura 0 y tres repeticiones a temperatura 0,5 con
 semillas 1, 2 y 3, sobre las tareas propias y las públicas. También ejecuta libro cerrado y camino
-fijo. Las salidas quedan en:
+fijo. Si existe el archivo de preguntas ciegas, el script también incluye tres corridas
+adicionales a temperatura 0 (31 corridas en total; las 28 principales son las oficiales).
+Para no mezclar mediciones de distinto hardware, las ciegas ya realizadas se guardaron aparte,
+en `b2_local`. Las salidas del script quedan en:
 
 - `trazas/b2_t4/<conjunto>/<corrida>/`
 - `resultados/b2_t4/*.csv`

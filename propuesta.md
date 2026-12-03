@@ -53,7 +53,8 @@ más. Las herramientas devuelven datos generales y no respuestas codificadas par
 
 ## Conjunto de evaluación
 
-El grupo escribió 29 tareas: 8 fáciles, 12 medias y 9 difíciles; 6 son imposibles pero verosímiles.
+El grupo escribió 29 tareas: 8 fáciles, 12 medias y 9 difíciles; dentro de esas 29, 6 son
+imposibles pero verosímiles. La dificultad y la respondibilidad son categorías independientes.
 Las respuestas se recalculan directamente con SQL mediante `tareas/verificadores_propias.py`, sin
 usar un modelo como juez. El conjunto quedó congelado antes de las mediciones oficiales.
 
@@ -99,3 +100,10 @@ repeticiones que estiman el ruido.
 
 Estas afirmaciones se fijan como hipótesis refutables: si los rangos de las repeticiones se superponen
 o una condición secundaria no se cumple, el resultado se informa como parcial o negativo.
+
+## Nota de cierre (03/12)
+
+Las hipótesis anteriores se mantienen tal como se definieron antes de medir. La evaluación oficial
+se completó en la T4. La prueba ciega prevista se redujo a cinco preguntas y se realizó localmente
+en una MacBook M2 con Ollama 0.40.13. Se congeló antes de correrla y se reporta por separado en
+el informe final y el registro de decisiones, sin ajustar el agente a sus resultados.
