@@ -1,123 +1,144 @@
-# Kit del proyecto final
+# Proyecto final — Un agente sobre los Mundiales de fútbol
 
-**IA Generativa Avanzada y Sistemas Multi-Agente** — Licenciatura en Tecnología Digital, Universidad
-Torcuato Di Tella.
+**IA Generativa Avanzada y Sistemas Multi-Agente** — Licenciatura en Tecnología Digital, UTDT.
 
-Este es el kit inicial del proyecto final. Trae las herramientas, las tareas, el evaluador y el
-esqueleto de un agente que todavía no responde nada. **Lo que falta es el loop**: la función `bucle`
-de [agente.py](agente.py) es tu trabajo. El resto es plomería: mueve datos, valida trazas y habla con
-el servidor; ninguna pieza toma una decisión de diseño por vos.
+Un agente que contesta preguntas sobre los Mundiales (masculinos 1930–2022, femeninos 1991–2019) con
+**qwen3:8b** servido por **Ollama**: el modelo elige qué herramienta llamar en cada paso y el programa
+(el *harness*) la valida, la ejecuta, le devuelve el resultado, lo frena si se pierde y deja una traza
+de todo. Si los datos no alcanzan, el agente se niega (`respuesta = null`) en lugar de inventar.
 
-El [enunciado](ENUNCIADO.md) dice qué se construye y cómo se evalúa. Este README dice cómo poner en marcha el kit.
+Partimos del kit de la materia ([enunciado](ENUNCIADO.md)). El informe está en
+[informe_final.md](informe_final.md) y cada decisión, con su motivo, en [decision_log.md](decision_log.md).
+
+## Resultados principales (Colab, GPU T4)
+
+| | Preguntas del kit (30) | Preguntas propias (29) |
+|---|---|---|
+| Libro cerrado (sin herramientas) | 6 | 6 |
+| **Bloque 1** · loop v3, herramientas del kit | **20** | — |
+| Camino fijo (una sola consulta, sin loop) | 12 | 16 |
+| **Bloque 2** · agente base, herramientas propias | 21 | 15 |
+| Bloque 2 + verificador | 22 | 18 |
+| Bloque 2 + planificador | 22 | 17 |
+
+Aciertos a temperatura 0. Con las 3 repeticiones (temperatura 0,5), el verificador baja las respuestas
+inventadas en las 10 imposibles de 5–6 a 1, en todas las corridas. Detalle: `resultados/b2_t4/resumen.md`.
 
 ## Qué hay acá
 
-| Ruta | Qué es |
+| Ruta | Qué es | Quién |
+|---|---|---|
+| [agente.py](agente.py) | **El loop** (`bucle`) y el harness: validación, errores que enseñan, recorte, reintentos, frenos, la respuesta forzada (opción B) y las dos decisiones del Bloque 2 (verificador y planificador) | grupo |
+| [camino_fijo.py](camino_fijo.py) | Línea de base sin loop: una herramienta y una respuesta | grupo |
+| [config.toml](config.toml) | Configuración del **Bloque 1** (versión final v3). Se copia entera en cada traza | kit + grupo |
+| `configs/` | Configuraciones de cada versión medida (ver abajo) | grupo |
+| `herramientas/mundial.py` | Las 7 herramientas del kit (Bloque 1) | kit |
+| `herramientas/propias.py` | Las 10 herramientas del **Bloque 2**; diseño y motivos en [herramientas/DISENO.md](herramientas/DISENO.md) | grupo |
+| `tareas/mundial_publicas.json` | Las 30 preguntas del kit | kit |
+| `tareas/mundial_propias.json` | Las 29 preguntas propias, congeladas el 19/11 | grupo |
+| `tareas/mundial_ciegas.json` | 5 preguntas nuevas que no se usaron para diseñar ni ajustar nada (prueba de sobreajuste) | grupo |
+| `tareas/verificadores*.py` | Recalculan cada respuesta con SQL, sin modelo ni herramientas | kit + grupo |
+| [medir_bloque2.py](medir_bloque2.py) | Corre todas las mediciones oficiales del Bloque 2, en orden y retomable, y escribe el resumen | grupo |
+| `correr_todas.py`, `evaluar.py`, `libro_cerrado.py`, `llm.py`, `trazas/` | Correr, puntuar, línea de base, cliente de Ollama, validador y escritor de trazas | kit |
+| `trazas/<corrida>/` | Una traza JSONL por pregunta de cada corrida reportada | grupo |
+| `resultados/` | CSV de cada corrida, comparaciones y análisis | grupo |
+| `tests/` | 283 tests (los del kit + los nuestros: el loop con un modelo guionado, las herramientas contra SQL, los conjuntos) | kit + grupo |
+| `registros_desarrollo/` | Las sesiones exportadas con el asistente de código | grupo |
+
+### Las configuraciones
+
+| Archivo | Versión |
 |---|---|
-| [agente.py](agente.py) | **Tu loop.** Lee la configuración, abre la traza y llama a `bucle`, que está sin implementar |
-| [config.toml](config.toml) | El modelo, `num_ctx`, los topes y el recorte de resultados. Se copia entera en cada traza |
-| `herramientas/mundial.py` | Las seis herramientas del Mundial sobre SQLite, sus esquemas JSON (`FICHAS`) y `terminar` |
-| `llm.py` | Una llamada a Ollama por la API nativa. Manda `num_ctx` siempre, puede restringir la salida a un esquema JSON (`formato`) y no reintenta: eso es tuyo |
-| `datos/descargar.py` | Baja los CSV de la *Fjelstul World Cup Database* (commit fijado) y arma la base SQLite |
-| `tareas/mundial_publicas.json` | 30 tareas del Mundial, con su respuesta |
-| `tareas/verificadores.py` | Recalcula cada respuesta con SQL, sin pasar por el modelo ni por las herramientas |
-| `correr_todas.py` | Corre `agente.py` una vez por tarea, cada una en su proceso y con un tope de tiempo |
-| `evaluar.py` | Puntúa una corrida a partir de sus trazas: aciertos, tokens, costo y tiempo |
-| `libro_cerrado.py` | Las mismas tareas con el modelo sin herramientas: la línea de base |
-| `trazas/esquema.py`, `trazas/registro.py` | El validador del esquema de trazas y el escritor que usan todos |
-| `colab/arranque.ipynb` | Deja Ollama, el modelo y los datos listos en una T4 de Colab |
+| `config.toml` | **Bloque 1, final (v3)**: herramientas del kit, `terminar` forzado (opción B), aviso corto ante llamadas repetidas |
+| `configs/opcion_B_forzar.toml`, `configs/opcion_C_leer.toml` | Las dos opciones comparadas en el Bloque 1 (v0 es `config.toml` con `terminar_texto = "recordar"`) |
+| `configs/bloque2_base.toml` | **Bloque 2, agente base**: herramientas propias, sin decisiones |
+| `configs/b2_verificador.toml` | Base + **verificador** (control por texto + juez) |
+| `configs/b2_verificador_solo_texto.toml` | Base + verificador solo por texto (referencia) |
+| `configs/b2_planificador.toml` | Base + **planificador** |
 
-## Primer día, paso a paso
+Las claves agregadas por el grupo en `config.toml` están marcadas con «(nuestro)».
 
-1. **Creá tu repositorio.** En la página de este repositorio en GitHub, botón **Use this template** →
-   *Create a new repository*, con visibilidad **Private**. No hagas un fork: un fork de un repositorio
-   público es público.
-2. **Clonalo a tu máquina:** `git clone https://github.com/<usuario>/<repo>.git`. El loop lo escribís
-   ahí, en tu editor.
-3. **Abrí `colab/arranque.ipynb`**, de una de dos maneras:
-   - *En VS Code*, con la extensión de Colab: abrí la carpeta clonada y el cuaderno, y elegí
-     *Select Kernel → Colab → New Colab Server* y una **T4**.
-   - *En el sitio de Colab* (colab.research.google.com): *File → Upload notebook* y elegí
-     `colab/arranque.ipynb` de tu carpeta clonada; después *Runtime → Change runtime type* y una **T4**.
+## Instalación
 
-   Elegí la T4 **antes** de correr nada: cambiarla después reemplaza la máquina.
-4. **Creá un token de GitHub** para que Colab pueda bajar y subir tu repositorio. La sección 1 del
-   cuaderno dice cómo (*Contents: Read and write*, solo tu repositorio, vencimiento corto). No lo pegues
-   en ningún archivo.
-5. **Corré las celdas en orden** (unos 10 minutos la primera vez). En la sección 1 poné tu usuario y el
-   nombre del repositorio; el token se pide al correr la celda y no queda en el cuaderno.
-6. **Ciclo de trabajo.** Escribís `bucle` en `agente.py`, hacés commit y push desde tu máquina, y en
-   Colab volvés a correr la celda de la sección 1 (hace `git pull`) y después `correr_todas.py` y
-   `evaluar.py`.
-7. **Guardá las trazas.** La sección 6 del cuaderno las sube a GitHub desde Colab (`git add`,
-   `git commit`, `git pull --rebase`, `git push`). En tu máquina, `git pull` las trae.
-
-## Puesta en marcha
-
-### Local
-
-Necesitás [uv](https://docs.astral.sh/uv/) y [Ollama](https://ollama.com/download).
+Necesitás [uv](https://docs.astral.sh/uv/) y [Ollama](https://ollama.com/download). Solo biblioteca estándar
+de Python (más `pytest` para los tests).
 
 ```bash
 uv sync
-uv run datos/descargar.py          # baja los CSV y arma datos/worldcup.sqlite
-uv run pytest                      # tiene que dar todo en verde
-ollama pull qwen3:8b               # el modelo de referencia, con el tag explícito
+uv run datos/descargar.py          # baja los CSV (commit fijado) y arma datos/worldcup.sqlite
+uv run pytest                      # 283 tests; no hace falta Ollama
+ollama pull qwen3:8b               # el modelo, con el tag explícito
 ```
 
-La versión de Ollama del kit es la **0.40.10**. Con otra puede cambiar cómo se devuelven las llamadas
-a herramientas y cuánto tarda cada una; si usás otra, decilo en tu informe.
+## Cómo se corre
 
-### En Colab (la T4, el entorno de referencia)
-
-Los tiempos que reportes se miden ahí. Los pasos están en «Primer día» (arriba) y en las secciones del
-cuaderno [colab/arranque.ipynb](colab/arranque.ipynb).
-
-El disco de Colab se borra cuando se desconecta la máquina (unos 90 minutos inactiva, 12 horas como
-máximo). Tus trazas y resultados tienen que salir de ahí antes: la sección 6 del cuaderno los sube a tu
-repositorio. `correr_todas.py --reanudar` retoma una corrida sin repetir las tareas ya hechas.
-
-## Cómo se usa
+### Bloque 1 — el loop
 
 ```bash
-# una pregunta suelta, con traza
-uv run agente.py -p "¿Cuántos goles hizo Messi en el Mundial 2014?" --log trazas/prueba
+# una pregunta
+uv run agente.py -p "¿Qué edad tenía el goleador del Mundial 1978 el día de la final?" --log trazas/prueba
 
-# las 30 tareas públicas, un proceso por tarea
+# las 30 preguntas del kit con la versión final (v3) y su puntaje
 uv run correr_todas.py --corrida trazas/mi_corrida
-uv run evaluar.py --corrida trazas/mi_corrida          # escribe también resultados/mi_corrida.csv
+uv run evaluar.py --corrida trazas/mi_corrida
 
-# la línea de base: el modelo sin herramientas
+# línea de base a libro cerrado
 uv run libro_cerrado.py --corrida trazas/libro_cerrado
 uv run evaluar.py --corrida trazas/libro_cerrado
 ```
 
-`correr_todas.py` le agrega a cada pregunta el formato de respuesta de su `tipo` («Respondé solo con
-el número», etc.) y espera que `agente.py` responda con `terminar(respuesta, motivo)`. Con
-`respuesta = None` el agente dice que los datos no alcanzan.
+Cada versión intermedia tiene su etiqueta en git: `v1-opcionB`, `v2-aviso-corto`, `v3-sin-id-ejemplo`,
+`bloque1-final`.
 
-Antes de implementar `bucle`, corré `correr_todas.py` y `evaluar.py`: el esqueleto termina con estado
-`error` en cada tarea y da 0 aciertos. Es el punto de partida.
+### Bloque 2 — nuestro agente
 
-## Lo que tenés que saber
+```bash
+# una pregunta con el agente base, con el verificador o con el planificador
+uv run agente.py -p "¿Cuántos goles recibió la selección que terminó cuarta en el Mundial 1978?" --config configs/bloque2_base.toml
+uv run agente.py -p "..." --config configs/b2_verificador.toml
+uv run agente.py -p "..." --config configs/b2_planificador.toml
 
-- **`num_ctx` va explícito en cada llamada.** Ollama usa 4.096 tokens por defecto en una T4 y, si el
-  prompt no entra, recorta en silencio y el modelo contesta igual. `llm.chat` manda `num_ctx` y pide
-  que falle en lugar de recortar; si falla, levanta `llm.ContextOverflow`. El endpoint `/v1` compatible
-  con OpenAI no permite fijar `num_ctx`: usá la API nativa.
-- **Las tareas públicas traen la respuesta.** Sirven para medir tu loop, no para copiarlas. En la
-  presentación se te pide una tarea que no ensayaste.
-- **Los modelos chicos a veces escriben la llamada a `terminar` como texto**, por ejemplo `terminar("12", "...")`.
-  Ollama no la reconoce como una llamada, y tu loop se queda sin respuesta aunque el modelo la tenía.
-  Qué hacer en ese caso lo decidís vos: aparece en las trazas como una respuesta del modelo sin llamadas.
-- **Una traza inválida o ausente no suma aciertos.** `evaluar.py` valida cada traza con
-  `trazas/esquema.py` antes de leerla.
-- **Los nombres de jugadores pueden ser ambiguos.** `goles("Ronaldo")` devuelve candidatos con su `id`;
-  repetir el nombre no desambigua, el `id` sí.
-- **Ningún modelo corrige las respuestas.** `evaluar.py` las compara con la esperada mediante un
-  programa, nunca con un modelo como juez.
+# un conjunto completo con una versión
+uv run correr_todas.py --corrida trazas/mi_b2 --tareas tareas/mundial_propias.json --config configs/b2_verificador.toml
+uv run evaluar.py --corrida trazas/mi_b2 --tareas tareas/mundial_propias.json
+
+# línea de base "camino fijo"
+uv run correr_todas.py --agente camino_fijo.py --corrida trazas/fijo --tareas tareas/mundial_propias.json --config configs/bloque2_base.toml
+
+# las respuestas de los conjuntos propios, recalculadas con SQL
+uv run python -m tareas.verificadores_propias
+uv run python -m tareas.verificadores_ciegas
+```
+
+### Reproducir las mediciones oficiales (Colab, T4)
+
+1. Abrí [colab/arranque.ipynb](colab/arranque.ipynb) en Colab, elegí la GPU **T4** antes de correr nada y
+   corré las secciones 1 a 4 (en la 1 va `REPO = "<usuario>/<repo>"` y un token de GitHub con
+   *Contents: Read and write*).
+2. En una celda nueva: `!python medir_bloque2.py` (~1 h 30 en la T4). Corre las 3 versiones × 4 corridas
+   (temperatura 0, y 0,5 con semillas 1, 2 y 3) sobre las preguntas propias y las del kit, las líneas de base
+   (libro cerrado y camino fijo) y el conjunto ciego. Si Colab se corta, volver a correrlo retoma.
+   `python medir_bloque2.py --plan` muestra la lista sin correr nada.
+3. Subí `trazas/` y `resultados/` con la sección 6 del cuaderno.
+
+El resumen queda en `resultados/b2_t4/resumen.md`; las trazas, en `trazas/b2_t4/<conjunto>/<corrida>/`.
+
+## Versiones y hardware
+
+| | Mediciones oficiales | Desarrollo y exploración |
+|---|---|---|
+| Máquina | Google Colab, GPU **NVIDIA T4** | MacBook con Apple M2 |
+| Ollama | **0.40.10** (la del kit) | 0.40.13 |
+| Modelo | `qwen3:8b`, digest `500a1f067a9f` | el mismo |
+| Decodificación | temperatura 0, semilla 1337, `think` apagado, `num_ctx` 8192 en cada llamada; para el ruido, temperatura 0,5 con semillas 1, 2 y 3 | ídem |
+
+Corridas de Colab: `trazas/final_v3_t4`, `trazas/libro_cerrado_t4` (Bloque 1) y `trazas/b2_t4/` (Bloque 2).
+Las demás carpetas de `trazas/` son de la máquina local (comparaciones entre versiones del Bloque 1 y
+exploración del Bloque 2). Con el mismo modelo y la misma configuración, la T4 y la máquina local difieren
+en algunas respuestas: por eso cada comparación se hizo dentro de una misma máquina.
 
 ## Datos y licencias
 
-Los datos del Mundial son la *Fjelstul World Cup Database* (CC BY-SA 4.0). Las tareas derivadas de
-ellos llevan la misma licencia. El código es MIT. Detalle en [LICENCIAS.md](LICENCIAS.md).
+Los datos son la *Fjelstul World Cup Database* (CC BY-SA 4.0), con versión fijada en
+`datos/descargar.py`. Las tareas derivadas de ellos (las del kit, las propias y las ciegas) llevan la misma
+licencia. El código es MIT. Detalle en [LICENCIAS.md](LICENCIAS.md).
