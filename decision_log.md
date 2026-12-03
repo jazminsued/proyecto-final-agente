@@ -263,3 +263,19 @@ Corrido por el grupo en Colab con `medir_bloque2.py`: 28 corridas, 826 trazas, t
 - 5 preguntas escritas por el grupo al final, que no se usaron para diseñar ni ajustar nada: `tareas/mundial_ciegas.json`, generado por `tareas/verificadores_ciegas.py` (SQL, sin modelo ni herramientas). Sirven para medir el sobreajuste (comparar con el conjunto propio).
 - Cambios antes de congelar: la 3 se reformuló ("la final del Mundial que se jugó en el estadio de mayor capacidad" era ambigua: el Maracanã se usó en 1950, sin partido final, y en 2014) → "¿Quién ganó la última final que se jugó en el estadio de mayor capacidad?". En la 4, el verificador detectó un empate si la edad se cuenta en años (Barthez 1998 y Courtois 2018, 26 años al empezar el Mundial); se calcula la edad exacta el día de la final, cuando se recibe el premio → Courtois. La pregunta no cambió.
 - Se corren en Colab (T4) con `medir_bloque2.py`, que al encontrar el archivo corre solo esas 15 corridas (3 versiones a t0), para que todo el Bloque 2 quede medido en la misma máquina.
+
+## 2026-12-03 — Conjunto ciego: resultados (máquina local)
+
+- Corrido en la máquina local (MacBook M2, Ollama 0.40.13) porque no había token de GitHub a mano para Colab. Decisión del grupo: el objetivo es ver si el agente funciona con preguntas nuevas, no compararlo en números con las otras corridas. Trazas en `trazas/b2_local/ciegas/` (separadas de las de la T4), CSV en `resultados/b2_local/`.
+- **Resultado: base 0/5, verificador 1/5, planificador 1/5.**
+
+| | Base | Verificador | Planificador |
+|---|---|---|---|
+| ciega-001 clima (imposible) | ✗ negación escrita como texto | ✓ negada | ✗ inventó "Llovía ligeramente" |
+| ciega-002 capacidad, primer gol de J. Álvarez (44000) | ✗ 89000 | se negó (el juez rechazó 89000) | ✗ 89000 |
+| ciega-003 ganador de la última final en el estadio más grande (Germany) | ✗ Argentina | ✗ Argentina | ✓ Germany |
+| ciega-004 arquero más joven con el Golden Glove (Courtois) | ✗ tope de pasos | ✗ tope de pasos | ✗ Emiliano Martínez |
+| ciega-005 goles del Mundial con más goles (172) | ✗ sin respuesta | ✗ sin respuesta | ✗ sin respuesta |
+
+- **Lectura:** el sobreajuste que temíamos fue real. Las 004 y 005 piden comparar todos los Mundiales y ninguna herramienta lo hace de una vez: `premios` es por torneo (el agente pidió 1930, 1934, 1938... hasta el tope de pasos) y ninguna herramienta cuenta goles por Mundial. Las herramientas quedaron diseñadas para nuestras 29 preguntas. Las 002 y 003 son errores de camino (en la 003, el planificador acertó). El verificador volvió a evitar la invención en la imposible; el planificador volvió a inventar.
+- **No se ajusta nada con estas preguntas** (dejarían de ser ciegas). Va al informe como la principal limitación.

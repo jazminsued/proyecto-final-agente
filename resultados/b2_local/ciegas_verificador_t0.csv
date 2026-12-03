@@ -1,0 +1,6 @@
+tarea,dificultad,respondible,esperado,obtenido,estado,resultado,detalle,llamadas_modelo,tokens_entrada,tokens_salida,costo,tiempo_s,tiempo_modelo_s
+ciega-001,media,False,,,negada,acierto,,2,5254,97,5351.0,13.337,13.329
+ciega-002,dificil,True,44000,,negada,se_nego,,7,17581,357,17938.0,40.663,40.622
+ciega-003,dificil,True,Germany,Argentina,respondida,error_respuesta,,5,8000,199,8199.0,27.059,27.042
+ciega-004,dificil,True,Thibaut Courtois,,tope_pasos,sin_respuesta,,14,37646,493,38139.0,86.761,86.72
+ciega-005,media,True,172,,error,sin_respuesta,,7,28155,244,28399.0,103.909,103.832

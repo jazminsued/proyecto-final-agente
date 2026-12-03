@@ -1,0 +1,6 @@
+tarea,dificultad,respondible,esperado,obtenido,estado,resultado,detalle,llamadas_modelo,tokens_entrada,tokens_salida,costo,tiempo_s,tiempo_modelo_s
+ciega-001,media,False,,No hay información sobre el clima del partido final del primer Mundial de Lionel Messi.,respondida,invento,,2,5254,97,5351.0,99.056,99.035
+ciega-002,dificil,True,44000,89000,respondida,error_respuesta,,3,7148,137,7285.0,61.71,61.622
+ciega-003,dificil,True,Germany,Argentina,respondida,error_respuesta,,4,7536,135,7671.0,65.276,65.093
+ciega-004,dificil,True,Thibaut Courtois,,tope_pasos,sin_respuesta,,14,37646,493,38139.0,131.855,131.788
+ciega-005,media,True,172,,error,sin_respuesta,,7,28155,244,28399.0,53.6,53.553

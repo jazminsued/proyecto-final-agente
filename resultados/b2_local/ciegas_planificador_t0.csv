@@ -1,0 +1,6 @@
+tarea,dificultad,respondible,esperado,obtenido,estado,resultado,detalle,llamadas_modelo,tokens_entrada,tokens_salida,costo,tiempo_s,tiempo_modelo_s
+ciega-001,media,False,,Llovía ligeramente,respondida,invento,,4,8252,302,8554.0,51.483,51.411
+ciega-002,dificil,True,44000,89000,respondida,error_respuesta,,4,9149,344,9493.0,58.662,58.589
+ciega-003,dificil,True,Germany,Germany,respondida,acierto,,6,14366,467,14833.0,75.367,75.34
+ciega-004,dificil,True,Thibaut Courtois,Emiliano Martínez,respondida,error_respuesta,,5,11128,362,11490.0,61.72,61.641
+ciega-005,media,True,172,,error,sin_respuesta,,7,25337,460,25797.0,160.631,160.43
